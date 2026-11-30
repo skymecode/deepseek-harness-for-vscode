@@ -1,4 +1,4 @@
-import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
+import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { InboxTarget, InboxWireState } from '@deepseek-ai/dsh-agent/types'
 
 /** Display adapter only; the durable Inbox projection is the source of truth. */

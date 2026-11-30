@@ -4,9 +4,9 @@
 
 A native VS Code coding-agent extension powered by [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Install the platform-specific VSIX and start working—there is no upstream repository to clone, no Node/npm setup, and no local Harness deployment to manage.
 
-> Community-maintained **0.6.3 stable extension release**, bundling the official `@deepseek-ai/dsh@0.2.2-rc.5` package (Typert Remote protocol) and standalone Node `24.22.2`. The bundled DSH runtime is a release candidate, and DeepSeek Harness remains a Developer Preview.
+> Community-maintained **0.6.3 extension**, currently bundling the official `@deepseek-ai/dsh@0.2.3-alpha.3` package (Typert Remote protocol) and standalone Node `24.22.3`. The bundled DSH runtime is an alpha pre-release, and DeepSeek Harness remains a Developer Preview.
 
-This release upgrades the bundled runtime to DSH `0.2.2-rc.5`, aligns web search routing, subagent RPCs, and OfficeKit packaging exclusions with upstream, and adds Google Gemini protocol support in Connection settings. See the [Chinese release notes](CHANGELOG.md#063).
+This build upgrades the bundled runtime to DSH `0.2.3-alpha.3` with Node `24.22.3`, adapts Gateway token authentication (`webserver/entry-url` + `auth: 'required'`), composable tool registry reads (`tools.getAll()`), and normalized `/types` module exports. See the [Chinese release notes](CHANGELOG.md).
 
 > **Runtime upgrade:** Harness now uses session format V4. Supported older logs are migrated on resume into a new generation while their original files are preserved. Old runtimes cannot read the new V4 generation; back up the shared history home (default `~/.dsh`) and the private `~/.dsh/vscode/harness-home` before upgrading, and do not downgrade an active profile. Third-party plugins using the removed `ctx.agent` or runtime `Inbox` APIs need their own compatibility updates. The extension keeps its native VS Code interface rather than embedding the official Web UI.
 
@@ -55,7 +55,7 @@ Stability and the upgrade experience for existing users take priority over alway
 - **Native change records** — DSH records snapshots and diffs without an extra conversation or checkout. The legacy `worktreeAutoMerge` setting is retired. Snapshots record changes; they do not isolate concurrent edits to the same files.
 - **External MCP servers** — use **More → MCP servers**, the command palette, or `deepseekHarness.mcpServers` in VS Code Settings. Validated stdio or Streamable HTTP entries are passed to DSH's profile; changes wait for idle model turns and reload the Host. Discovered tools use names such as `mcp__github__create_issue`. `toolCallTimeoutMs`, `maxInstructionBytes`, `failOnStartupError`, and bounded `reconnect` options use the native DSH MCP client.
 - **Automatic localization** — follows the VS Code display language with English and Simplified Chinese support.
-- **Zero-deployment runtime** — official `dsh`, pnpm, and standalone Node 24.22.2 are bundled in each platform VSIX and managed by the extension.
+- **Zero-deployment runtime** — official `dsh`, pnpm, and standalone Node 24.22.3 are bundled in each platform VSIX and managed by the extension.
 
 Open the workbench with `Ctrl+Alt+H` on Windows/Linux or `Cmd+Alt+H` on macOS.
 
@@ -119,7 +119,7 @@ Open the VS Code history panel to refresh its list; refresh the official Web UI 
 
 **“Owned by another runtime”** means a live DSH backend holds that conversation's native writer lock. History remains readable, but continuation must wait for the owner to release the session. A completed reply or a closed browser tab does not necessarily release the backend; release it there, or stop that backend when finished, then choose **Retry continuation** in VS Code. Automatic execution handoff between independent Hosts is not implemented.
 
-Both runtimes must support the same log format (this build uses **V4, DSH 0.2.2-rc.5**). An older official CLI cannot read new V4 logs and must be updated to use this sharing feature; original V2/V3 files are retained, but are not a downgrade-sync mechanism. This is not cloud, cross-device, or Windows/WSL cross-kernel synchronization; do not run live shared stores through a network/sync drive. Back up both the shared home and the old private home before a major runtime upgrade.
+Both runtimes must support the same log format (this build uses **V4, DSH 0.2.3-alpha.3**). An older official CLI cannot read new V4 logs and must be updated to use this sharing feature; original V2/V3 files are retained, but are not a downgrade-sync mechanism. This is not cloud, cross-device, or Windows/WSL cross-kernel synchronization; do not run live shared stores through a network/sync drive. Back up both the shared home and the old private home before a major runtime upgrade.
 
 ## DSH plugins
 
@@ -149,7 +149,7 @@ The tool list is a global registry view, not a live connection test; use a chat 
 
 ## Configuration
 
-The 0.6.3 extension bundles DSH `0.2.2-rc.5`. In VS Code Settings, `deepseekHarness.webSearchProvider` selects `auto` (default: DeepSeek models use server-side Messages search with no per-search charge, other models use Search API, and local HTTP fetches pages), `messages` (always use Messages search with local HTTP retrieval), or `search-api` (native DeepSeek Search and Fetch APIs). Reload the workbench after changing it. The direct APIs use the official DeepSeek credential, independently of the chat provider, and require access on that account. Disabling `deepseekHarness.webSearch` disables both DeepSeek web providers while retaining local HTTP retrieval. As in official DSH, Search API requests may include up to 128 characters of the initiating question.
+This extension build bundles DSH `0.2.3-alpha.3`. In VS Code Settings, `deepseekHarness.webSearchProvider` selects `auto` (default: DeepSeek models use server-side Messages search with no per-search charge, other models use Search API, and local HTTP fetches pages), `messages` (always use Messages search with local HTTP retrieval), or `search-api` (native DeepSeek Search and Fetch APIs). Reload the workbench after changing it. The direct APIs use the official DeepSeek credential, independently of the chat provider, and require access on that account. Disabling `deepseekHarness.webSearch` disables both DeepSeek web providers while retaining local HTTP retrieval. As in official DSH, Search API requests may include up to 128 characters of the initiating question.
 
 
 DSH 0.2.1 uses only Messages for DeepSeek Official, at `https://api.deepseek.com/anthropic`. Old hand-written `llm-deepseek.protocol` options must be removed; Chat Completions endpoints belong under a custom provider. Custom-provider protocols remain unchanged.

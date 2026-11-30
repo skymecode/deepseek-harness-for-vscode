@@ -58,7 +58,7 @@ node_modules/@deepseek-ai/libreoffice-kit-win32-arm64/**
 node_modules/@deepseek-ai/libreoffice-kit-wasm/**
 node_modules/@deepseek-ai/libreoffice-kit/**
 # The document-preview client is part of the disabled official Web UI row.
-# Keep @deepseek-ai/dsh-office-kit because @deepseek-ai/dsh-tool-office imports its errors statically.
+# Keep @deepseek-ai/dsh-office-kit because @deepseek-ai/dsh-tool-document imports its errors statically.
 node_modules/@deepseek-ai/dsh-client-ui-sidebar-documentpreview/**
 # Experimental voice input is not mounted by the native workbench profile.
 node_modules/sherpa-onnx-*/**

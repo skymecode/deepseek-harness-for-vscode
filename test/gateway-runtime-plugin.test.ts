@@ -60,16 +60,17 @@ describe('headless Gateway runtime plugin', () => {
     expect(context).not.toHaveProperty('plugin')
   })
 
-  it('announces the launch-token URL and mounts the cookie exchange', () => {
-    const connection = {
-      authenticatedUrl: vi.fn((base: string) => `${base}/?token=launch-token`),
-      authorizeIndex: vi.fn(() => true),
-    }
+  it('announces the launch-token URL and registers authenticated routes', () => {
     const register = vi.fn()
+    const webServer = { port: 43123, register }
+    const emit = vi.fn((_target: unknown, event: string, base: string, entries: Array<{ label: string; url: string; open: boolean }>) => {
+      if (event === 'webserver/entry-url') entries.push({ label: 'dsh web', url: `${base}/?token=launch-token`, open: true })
+    })
     const context = {
-      webServer: { port: 43123, register },
+      webServer,
       provide: vi.fn(),
-      get: vi.fn((name: string) => (name === 'connection' ? connection : undefined)),
+      get: vi.fn((name: string) => (name === 'connection' ? {} : undefined)),
+      emit,
     }
     const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
@@ -80,20 +81,21 @@ describe('headless Gateway runtime plugin', () => {
       const route = register.mock.calls.find(([route]) => route.path === '/')?.[0] as {
         kind: string
         path: string
-        handler(req: unknown, res: { writeHead: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> }): void
+        auth?: string
+        handler(req: unknown, res: { writeHead: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> }, peer?: unknown): void
       }
       expect(route.kind).toBe('exact')
       expect(route.path).toBe('/')
+      expect(route.auth).toBe('required')
       expect(write).toHaveBeenCalledWith('dsh gateway: http://127.0.0.1:43123/?token=launch-token\n')
 
       const res = { writeHead: vi.fn(), end: vi.fn() }
-      route.handler({}, res)
-      expect(connection.authorizeIndex).toHaveBeenCalledTimes(1)
+      route.handler({}, res, { id: 'peer-1' })
       expect(res.writeHead).toHaveBeenCalledWith(200, expect.objectContaining({ 'cache-control': 'no-store' }))
 
-      connection.authorizeIndex.mockReturnValue(false)
-      route.handler({}, res)
-      expect(res.writeHead).toHaveBeenCalledTimes(1)
+      const unauthRes = { writeHead: vi.fn(), end: vi.fn() }
+      route.handler({}, unauthRes, undefined)
+      expect(unauthRes.writeHead).toHaveBeenCalledWith(401, expect.objectContaining({ 'cache-control': 'no-store' }))
     } finally {
       write.mockRestore()
     }

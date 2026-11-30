@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SessionSeq } from '@deepseek-ai/dsh-session/types'
-import { MessageId } from '@deepseek-ai/dsh-llm/brand'
+import { MessageId } from '@deepseek-ai/dsh-llm'
 import type { HistoryEntry } from '../src/gateway/gateway-wire.js'
 import { projectSessionStats, projectionSessionStats } from '../src/domain/session-stats.js'
 

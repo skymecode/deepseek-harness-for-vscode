@@ -1,5 +1,16 @@
 # 更新日志
 
+## 未发布（DSH 0.2.3-alpha.3 适配）
+
+> 2026-12-01 更新。内置 DeepSeek Harness 升级至 `0.2.3-alpha.3`，随包独立 Node 升级至 `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）；当前内置 DSH 为 alpha 预发布版，升级前请备份共享历史目录及扩展私有目录。
+
+### 内核升级与官方对齐
+
+- **DSH 升级至 `0.2.3-alpha.3` 与 Node `24.22.3`**：更新 `@deepseek-ai/dsh`、`node`、`allowScripts` 与连接探测补丁白名单（`scripts/patch-dsh-llm-pi-ai.mjs`），移除已过时的 `undici: 8.12.2` override 以沿用上游 `8.12.4`，并同步收紧内置 Node 版本校验（`^24.22.3 || >=26.13.1`）。
+- **适配 Gateway 新版令牌认证与路由鉴权**：[gateway-runtime-plugin.ts](src/runtime/gateway-runtime-plugin.ts)、[mcp-tool-catalog.ts](src/runtime/mcp-tool-catalog.ts) 与 [session-management.ts](src/runtime/session-management.ts) 迁移至 `0.2.3` 的 `webserver/entry-url` 入口收集与 `auth: 'required'` / `peer` 鉴权机制，移除已废弃的 `connection.authenticatedUrl` 与 `connection.authorizeIndex` 调用。
+- **适配工具注册表与模块导出规范化**：将 MCP 工具目录读取从 `tools.schemas()` 切换至可组合工具注册表的 `tools.getAll()`；将 `MessageId` / `JobId` 导入从已移除的 `/brand` 子路径迁移至 `/types` 与包根导出。
+- **文档工具与打包说明同步**：为改名后的 `document_render` / `document_convert` / `document_recalculate`（及历史 `office_*`）工具补齐工具卡片图标映射，并更新 `.vscodeignore` 中 `dsh-tool-document` 注释。
+
 ## 0.6.3
 
 > 2026-11-21 更新。内置 DeepSeek Harness 升级至 `0.2.2-rc.5`，继续随包独立 Node `24.22.2`；内置 DSH 仍为候选版本，升级前请备份共享历史目录及扩展私有目录。

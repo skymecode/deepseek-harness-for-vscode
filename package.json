@@ -304,11 +304,11 @@
     "vitest": "^4.0.0"
   },
   "dependencies": {
-    "@deepseek-ai/dsh": "0.2.2-rc.5",
+    "@deepseek-ai/dsh": "0.2.3-alpha.3",
     "dompurify": "3.4.17",
     "highlight.js": "^11.12.0",
     "markdown-it": "15.0.3",
-    "node": "24.22.2",
+    "node": "24.22.3",
     "pnpm": "11.21.0",
     "undici": "^7.29.0",
     "ws": "^8.21.3"
@@ -319,8 +319,8 @@
     "keytar@7.9.0": true,
     "protobufjs@7.6.6": true,
     "@vscode/vsce-sign@2.0.9": true,
-    "node@24.22.2": true,
-    "@deepseek-ai/dsh-subprocess-local@0.2.2-rc.5": true,
+    "node@24.22.3": true,
+    "@deepseek-ai/dsh-subprocess-local@0.2.3-alpha.3": true,
     "koffi@3.1.1": true,
     "@google/genai@2.32.0": false,
     "fsevents@2.3.3": false
@@ -328,12 +328,6 @@
   "preview": true,
   "overrides": {
     "@modelcontextprotocol/client": "2.3.0",
-    "zod": "4.6.7",
-    "@deepseek-ai/dsh-http-proxy": {
-      "undici": "8.12.2"
-    },
-    "@deepseek-ai/dsh-web-fetch-http": {
-      "undici": "8.12.2"
-    }
+    "zod": "4.6.7"
   }
 }

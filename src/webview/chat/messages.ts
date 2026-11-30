@@ -355,9 +355,11 @@ const TOOL_ICONS = new Map<string, IconName>([
   ['edit', 'edit'], ['str_replace_editor', 'edit'], ['str_replace', 'edit'], ['apply_patch', 'edit'],
   ['edit_file', 'edit'], ['replace', 'edit'], ['rewrite', 'edit'], ['write', 'edit'], ['create', 'edit'],
   ['create_file', 'edit'], ['append', 'edit'], ['append_file', 'edit'],
-  // File reading / browsing.
+  // File reading / browsing & document tools.
   ['read', 'doc'], ['read_file', 'doc'], ['view', 'doc'], ['view_file', 'doc'], ['cat', 'doc'],
   ['ls', 'doc'], ['list', 'doc'], ['inspect', 'doc'], ['stat', 'doc'],
+  ['document_render', 'doc'], ['document_convert', 'doc'], ['document_recalculate', 'doc'],
+  ['office_render', 'doc'], ['office_convert', 'doc'], ['office_recalculate', 'doc'],
   // Search.
   ['glob', 'search'], ['grep', 'search'], ['search', 'search'], ['find', 'search'], ['rg', 'search'],
   ['ripgrep', 'search'], ['find_files', 'search'], ['search_files', 'search'],

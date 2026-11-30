@@ -6,20 +6,18 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AgentPresetRegistry, PresetDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
 import type { Loader } from '@deepseek-ai/cordis-plugin-loader'
 
-/**
- * Host Connection surface consumed for the launch-token exchange. Typed
- * structurally so the plugin bundle carries no runtime dependency on
- * dsh-client-connection.
- */
-interface GatewayConnectionService {
-  authenticatedUrl(baseUrl: string): string
-  authorizeIndex(req: IncomingMessage, res: ServerResponse): boolean
+/** One application entry URL collected from the host webserver's auth providers. */
+interface WebEntryUrl {
+  readonly label: string
+  readonly url: string
+  readonly open: boolean
 }
 
 interface GatewayIndexRoute {
   readonly kind: 'exact'
   readonly path: string
-  handler(req: IncomingMessage, res: ServerResponse): void
+  readonly auth?: 'required' | 'anonymous' | 'deny'
+  handler(req: IncomingMessage, res: ServerResponse, peer?: unknown): void
 }
 
 /** Minimal Cordis context used by the extension-owned Gateway runtime plugin. */
@@ -30,6 +28,7 @@ interface GatewayPluginContext {
   }
   provide(name: 'webRuntime', value: GatewayRuntimeValues): void
   get(name: string): unknown
+  emit?(target: unknown, event: 'webserver/entry-url', baseUrl: string, entries: WebEntryUrl[]): void
   on?(event: 'dispose', listener: () => Promise<void>): unknown
 }
 
@@ -68,18 +67,21 @@ export function apply(ctx: GatewayPluginContext, config: GatewayRuntimeConfig = 
 
   const announce = (): void => {
     const base = gatewayUrl(ctx.webServer.port)
-    const connection = ctx.get('connection') as GatewayConnectionService | undefined
-    if (connection === undefined) {
-      // The client-connection plugin provides `connection` asynchronously, so
-      // it can be missing right after the loader settles. Since dsh 0.1.2
-      // every /api route sits behind the signed cookie this service owns,
-      // announcing a token-less URL would make every client call 401 and the
-      // workbench would silently open a blank session. Wait for it.
+    const resolveReady = (): string | undefined => {
+      if (ctx.get('connection') === undefined) return undefined
+      return resolveLaunchUrl(ctx, base)
+    }
+    const launchUrl = resolveReady()
+    if (launchUrl === undefined) {
+      // The client-connection and token-auth plugins activate asynchronously,
+      // so either service can still be missing right after loader settles.
+      // Every /api route sits behind the signed cookie; announcing a token-less
+      // URL would make every client call 401 and open a blank session. Wait for it.
       let attempts = 0
       const wait = (): void => {
-        const service = ctx.get('connection') as GatewayConnectionService | undefined
-        if (service !== undefined) {
-          announceAuthenticated(ctx, service, base)
+        const url = resolveReady()
+        if (url !== undefined) {
+          announceAuthenticated(ctx, url)
           return
         }
         attempts += 1
@@ -92,7 +94,7 @@ export function apply(ctx: GatewayPluginContext, config: GatewayRuntimeConfig = 
       wait()
       return
     }
-    announceAuthenticated(ctx, connection, base)
+    announceAuthenticated(ctx, launchUrl)
   }
   const settled = (ctx.get('loader') as { await(): Promise<unknown> } | undefined)?.await()
   if (settled === undefined) announce()
@@ -120,20 +122,27 @@ export async function registerLegacyCodePreset(ctx: Pick<GatewayPluginContext, '
   ctx.on?.('dispose', dispose)
 }
 
+function resolveLaunchUrl(ctx: GatewayPluginContext, base: string): string | undefined {
+  const entries: WebEntryUrl[] = []
+  ctx.emit?.(ctx.webServer, 'webserver/entry-url', base, entries)
+  return entries.find((entry) => entry.open)?.url ?? entries[0]?.url
+}
+
 function announceAuthenticated(
   ctx: GatewayPluginContext,
-  connection: GatewayConnectionService,
-  base: string,
+  launchUrl: string,
 ): void {
-  registerMcpToolCatalog(ctx, connection)
-  registerSessionManagement(ctx, connection)
+  const base = gatewayUrl(ctx.webServer.port)
+  registerMcpToolCatalog(ctx)
+  registerSessionManagement(ctx)
   // session/modelCatalog omits capabilities. Forward the official LLM service's
   // resolved metadata without inventing a second capability catalog.
   ctx.webServer.register({
     kind: 'exact',
     path: '/api/vscode.models',
-    handler: (req, res) => {
-      if (!connection.authorizeIndex(req, res)) return
+    auth: 'required',
+    handler: (req, res, peer) => {
+      if (peer === undefined) { res.writeHead(401, { 'cache-control': 'no-store' }); res.end(); return }
       const provider = new URL(req.url ?? '/', base).searchParams.get('provider')
       const llm = ctx.get('llm') as {
         listModels(provider: string): Promise<readonly { id: string }[]>
@@ -154,11 +163,12 @@ function announceAuthenticated(
   ctx.webServer.register({
     kind: 'exact',
     path: '/',
-    handler: (req, res) => {
-      if (!connection.authorizeIndex(req, res)) return
+    auth: 'required',
+    handler: (_req, res, peer) => {
+      if (peer === undefined) { res.writeHead(401, { 'cache-control': 'no-store' }); res.end(); return }
       res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' })
       res.end('dsh gateway\n')
     },
   })
-  process.stdout.write(`dsh gateway: ${connection.authenticatedUrl(base)}\n`)
+  process.stdout.write(`dsh gateway: ${launchUrl}\n`)
 }

@@ -120,6 +120,9 @@ export function parseNodeVersion(value: string): { major: number; minor: number;
   return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]) }
 }
 
-export function supportsHarnessNode(version: { major: number; minor: number }): boolean {
-  return version.major >= 24 || (version.major === 22 && version.minor >= 19)
+export function supportsHarnessNode(version: { major: number; minor: number; patch?: number }): boolean {
+  const patch = version.patch ?? 0
+  if (version.major === 24) return version.minor > 22 || (version.minor === 22 && patch >= 3)
+  if (version.major === 26) return version.minor > 13 || (version.minor === 13 && patch >= 1)
+  return version.major > 26
 }

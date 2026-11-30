@@ -31,7 +31,7 @@ import type { StreamChunk } from '@deepseek-ai/dsh-llm/types'
 
 export type { SessionId } from '@deepseek-ai/dsh-session/types'
 export type { RpcId, ConnectionRpcResult as RpcResult, ConnectionRpcFailure as RpcFailure } from '@deepseek-ai/dsh-client-connection'
-export type { MessageId } from '@deepseek-ai/dsh-llm/brand'
+export type { MessageId } from '@deepseek-ai/dsh-llm/types'
 
 /** One raw conversation event, as consumed by the workbench projections. */
 export interface HistoryEntry {

@@ -7,7 +7,7 @@
  * vocabulary (dsh 0.1.2 renamed the old `sessions.*` client into the
  * `session/*` remote namespace).
  */
-import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
+import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/types'
 export type { WorkspaceArchiveValue, WorkspaceFollowFrame, WorkspacePinValue } from '@deepseek-ai/dsh-api-workspace-controller/types'

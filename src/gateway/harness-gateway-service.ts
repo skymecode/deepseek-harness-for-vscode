@@ -5,7 +5,7 @@ import type { LlmResolvedModelInfo as DshLlmResolvedModelInfo } from '@deepseek-
 import type { ModelSelection as DshModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { SessionAddress as DshSessionAddress } from './gateway-wire.js'
 import type { SessionRequestId as DshSessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { JobId as DshJobId } from '@deepseek-ai/dsh-jobs/brand'
+import type { JobId as DshJobId } from '@deepseek-ai/dsh-jobs/types'
 import * as vscode from 'vscode'
 import { WorkspaceChangesCache } from './workspace-changes-cache.js'
 import { inboxQueue } from './inbox-projection.js'

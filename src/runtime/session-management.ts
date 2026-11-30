@@ -8,16 +8,16 @@ import type { SessionPreview } from '../domain/session-management.js'
 
 interface Context {
   get(name: string): unknown
-  webServer: { register(route: { kind: 'exact'; path: string; handler(req: IncomingMessage, res: ServerResponse): void }): unknown }
+  webServer: { register(route: { kind: 'exact'; path: string; auth?: 'required' | 'anonymous' | 'deny'; handler(req: IncomingMessage, res: ServerResponse, peer?: unknown): void }): unknown }
 }
 
 /** Thin access to native read observations and native writer ownership, never a second session engine. */
-export function registerSessionManagement(ctx: Context, connection: { authorizeIndex(req: IncomingMessage, res: ServerResponse): boolean }): void {
-  ctx.webServer.register({ kind: 'exact', path: '/api/vscode.session', handler: (req, res) => {
-    if (!connection.authorizeIndex(req, res)) return
+export function registerSessionManagement(ctx: Context): void {
+  ctx.webServer.register({ kind: 'exact', path: '/api/vscode.session', auth: 'required', handler: (req, res, peer) => {
     const send = (status: number, value: unknown): void => {
       if (!res.destroyed) { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)) }
     }
+    if (peer === undefined) { send(401, { error: { code: 'unauthorized' } }); return }
     if (req.method !== 'GET' && req.method !== 'POST') { send(405, { error: { code: 'method-not-allowed' } }); return }
     // Mutation requires a non-simple header, in addition to the native authenticated cookie.
     if (req.method === 'POST' && req.headers['x-dsh-session-action'] !== 'resume') { send(400, { error: { code: 'invalid-action' } }); return }
