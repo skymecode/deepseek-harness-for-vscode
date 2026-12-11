@@ -9,7 +9,8 @@ import type { BundleInfo as DshBundleInfo } from '@deepseek-ai/dsh-plugin-manage
 import type { PluginInfo as DshPluginInfo } from '@deepseek-ai/dsh-plugin-manager/types'
 import type { ChangeResult as DshChangeResult } from '@deepseek-ai/dsh-plugin-manager/types'
 import type { PluginInstallCancellation as DshPluginInstallCancellation } from '@deepseek-ai/dsh-plugin-manager/types'
-import type { ModelCatalog as DshModelCatalog, SessionProjectionsRequest, SessionProjectionsValue } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalog as DshModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
+import type { SessionProjectionsRequest, SessionProjectionsValue } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { JobFollowFrame, JobFollowRequest, JobKillRequest, JobKillValue, JobListFrame, JobListRequest } from '@deepseek-ai/dsh-api-job-controller/types'
 import type { SessionId as DshSessionId } from '@deepseek-ai/dsh-session/types'
 /**
@@ -349,9 +350,9 @@ export class NodeGatewayClient {
     return await this.callRaw<SessionSelectModelValue>('session/selectModel', { request })
   }
 
-  /** Session model catalog (Typert `session/modelCatalog`). */
+  /** Model catalog (Typert `models/catalog`). */
   async sessionModelCatalog(): Promise<DshModelCatalog> {
-    return await this.callRaw<DshModelCatalog>('session/modelCatalog', {})
+    return await this.callRaw<DshModelCatalog>('models/catalog', {})
   }
 
   /** Reads durable projection data without activating the Session. */

@@ -351,6 +351,7 @@ const TOOL_ICONS = new Map<string, IconName>([
   ['powershell', 'terminal'], ['pwsh', 'terminal'], ['cmd', 'terminal'], ['bat', 'terminal'],
   ['exec', 'terminal'], ['exec_command', 'terminal'], ['run_command', 'terminal'],
   ['run', 'terminal'], ['command', 'terminal'], ['script', 'terminal'],
+  ['change_host', 'terminal'], ['list_host', 'terminal'],
   // File editing.
   ['edit', 'edit'], ['str_replace_editor', 'edit'], ['str_replace', 'edit'], ['apply_patch', 'edit'],
   ['edit_file', 'edit'], ['replace', 'edit'], ['rewrite', 'edit'], ['write', 'edit'], ['create', 'edit'],

@@ -578,8 +578,8 @@ class ComposerConfigurationDom implements ComposerConfigurationComponent {
     for (const preset of snapshot.input.presets) {
       const active = preset.id === snapshot.selection.agentPreset
       const button = this.optionButton(preset, presetIcon(preset.id), active)
-      button.disabled = !snapshot.input.blank || !snapshot.input.editable
-      if (!snapshot.input.blank) button.title = this.options.translate('sessionPresetLocked')
+      button.disabled = snapshot.presetLocked || !snapshot.input.editable
+      if (snapshot.presetLocked) button.title = this.options.translate('sessionPresetLocked')
       button.addEventListener('click', () => {
         this.render(this.store.selectPreset(preset.id))
         this.options.onChange()
@@ -700,6 +700,7 @@ function modelIcon(id: string): string {
 
 /** Maps one agent preset id to its compact toolbar glyph. */
 function presetIcon(id: string): string {
+  if (id === 'chat') return icon('chat', 11)
   if (id === 'code' || id === 'ptc') return '</>'
   if (id === 'minimal') return '—'
   if (id === 'cordis') return icon('sparkle', 11)

@@ -22,6 +22,7 @@
   "config.reasoning.max": "最高推理强度。",
   "config.preset": "Harness 新会话默认使用的官方 Agent Preset。",
   "config.preset.standard": "标准模式：完整编码 Agent。",
+  "config.preset.chat": "聊天模式：专注日常对话与联网搜索、阅读链接，不读写文件也不运行命令。",
   "config.preset.code": "PTC 模式：通过 Code Mode SDK 组合多步工具操作。",
   "config.preset.minimal": "极简模式：精简的编码工具集。",
   "config.preset.cordis": "创造模式：检查运行时并创作自定义 Agent Preset。",

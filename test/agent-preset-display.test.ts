@@ -15,6 +15,7 @@ describe('localizedPresetDisplay', () => {
 
   it('resolves every known built-in preset id, including the harness\'s own id and this extension\'s legacy alias', () => {
     expect(localizedPresetDisplay({ id: 'standard', trust: 'system' as const }, identity).name).toBe('Standard')
+    expect(localizedPresetDisplay({ id: 'chat', trust: 'system' as const }, identity).name).toBe('Chat')
     expect(localizedPresetDisplay({ id: 'code', trust: 'system' as const }, identity).name).toBe('PTC')
     expect(localizedPresetDisplay({ id: 'minimal', trust: 'system' as const }, identity).name).toBe('Minimal')
     expect(localizedPresetDisplay({ id: 'cordis', trust: 'system' as const }, identity).name).toBe('Creator')

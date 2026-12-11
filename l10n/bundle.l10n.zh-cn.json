@@ -219,6 +219,8 @@
   "Use maximum reasoning effort for complex tasks.": "为复杂任务使用最大推理强度。",
   "Standard": "标准模式",
   "Full coding agent with the standard tools and workflows.": "完整编码 Agent，支持常用工具与工作流。",
+  "Chat": "聊天模式",
+  "Conversational mode with web search and link reading, without file or terminal tools.": "专注对话与联网搜索、阅读链接，不读写文件也不运行命令。",
   "PTC": "PTC 模式",
   "Compose multi-step tool operations through the Code Mode SDK.": "通过 Code Mode SDK 组合多步工具操作。",
   "Minimal": "极简模式",

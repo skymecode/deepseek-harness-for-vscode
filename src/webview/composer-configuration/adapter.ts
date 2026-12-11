@@ -82,6 +82,7 @@ export function composerConfigurationInput(
     // so changing it mid-turn could otherwise move a later step to a new route.
     editable: active.subagentMode === undefined && !active.running && (!active.management || active.management.status === 'ready'),
     blank: active.blank,
+    presetSelectable: active.presetSelectable ?? active.blank,
     current: {
       provider: active.model?.provider ?? payload.configuration.provider,
       model: active.model?.model ?? payload.configuration.model,

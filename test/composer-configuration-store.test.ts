@@ -80,6 +80,14 @@ describe('composer configuration store', () => {
     expect(store.snapshot()?.presetLocked).toBe(true)
   })
 
+  it('keeps preset selection unlocked when a non-blank session still allows choosing its preset', () => {
+    const store = new ComposerConfigurationStore()
+    store.update(input({ blank: false, presetSelectable: true }))
+    const selected = store.selectPreset('chat')
+    expect(selected?.presetLocked).toBe(false)
+    expect(selected?.selection.agentPreset).toBe('chat')
+  })
+
   it('maps effort stops to distinct visual tones', () => {
     expect(effortTone('off', 0, 4)).toBe('off')
     expect(effortTone('low', 1, 4)).toBe('low')
@@ -156,6 +164,7 @@ function input(overrides: Partial<ComposerConfigurationInput> = {}): ComposerCon
     models: models('deepseek-official'),
     presets: [
       { id: 'standard', label: 'Standard' },
+      { id: 'chat', label: 'Chat' },
       { id: 'code', label: 'PTC' },
       { id: 'minimal', label: 'Minimal' },
       { id: 'cordis', label: 'Creator' },

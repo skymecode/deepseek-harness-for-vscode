@@ -27,6 +27,11 @@ export const AGENT_PRESET_OPTIONS = [
     description: 'Full coding agent with the standard tools and workflows.',
   },
   {
+    id: 'chat',
+    label: 'Chat',
+    description: 'Conversational mode with web search and link reading, without file or terminal tools.',
+  },
+  {
     id: 'ptc',
     label: 'PTC',
     description: 'Compose multi-step tool operations through the Code Mode SDK.',

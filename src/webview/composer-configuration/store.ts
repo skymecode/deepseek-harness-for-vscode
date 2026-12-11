@@ -58,7 +58,7 @@ export class ComposerConfigurationStore {
       autoActive: selection.reasoningIntent === 'auto',
       effortTone: selection.reasoningIntent === 'auto' ? 'auto' : effortTone(effort.id, effortIndex, reasoning.length),
       dirty: !configurationEquals(selection, current),
-      presetLocked: !input.blank,
+      presetLocked: !isPresetSelectable(input),
       experimentalAutoEffort: input.experimentalAutoEffort === true,
     }
   }
@@ -92,7 +92,7 @@ export class ComposerConfigurationStore {
 
   selectPreset(agentPreset: string): ComposerConfigurationSnapshot | undefined {
     const snapshot = this.snapshot()
-    if (snapshot === undefined || !snapshot.input.blank || !snapshot.input.presets.some((option) => option.id === agentPreset)) return snapshot
+    if (snapshot === undefined || !isPresetSelectable(snapshot.input) || !snapshot.input.presets.some((option) => option.id === agentPreset)) return snapshot
     return this.stage({ ...snapshot.selection, agentPreset })
   }
 
@@ -177,7 +177,7 @@ function normalizeSelection(
     ?? modelsForSource(input.models, requested.provider)[0]
     ?? findModel(input.models, input.current.provider, input.current.model)
     ?? input.models[0]
-  const preset = input.presets.find((option) => option.id === (input.blank ? requested.agentPreset : input.current.agentPreset))
+  const preset = input.presets.find((option) => option.id === (isPresetSelectable(input) ? requested.agentPreset : input.current.agentPreset))
     ?? input.presets.find((option) => option.id === input.current.agentPreset)
     ?? input.presets[0]
   if (model === undefined || preset === undefined) return undefined
@@ -197,6 +197,10 @@ function normalizeSelection(
     agentPreset: preset.id,
     ...(requested.reasoningIntent === 'auto' ? { reasoningIntent: 'auto' as const } : {}),
   }
+}
+
+function isPresetSelectable(input: ComposerConfigurationInput): boolean {
+  return input.presetSelectable ?? input.blank
 }
 
 function findModel(

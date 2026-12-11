@@ -1,6 +1,5 @@
 import type { ModelSelection as DshModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { ModelProviderGroup as DshModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { ModelCatalogFailure as DshModelCatalogFailure } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelProviderGroup as DshModelProviderGroup, ModelCatalogFailure as DshModelCatalogFailure } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { SessionAddress as DshSessionAddress } from '@deepseek-ai/dsh-api-session-controller/types'
 /**
  * Gateway wire-type mapping for the dsh 0.2.1 Typert Remote protocol.

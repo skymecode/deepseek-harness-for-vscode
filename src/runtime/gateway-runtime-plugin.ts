@@ -124,7 +124,12 @@ export async function registerLegacyCodePreset(ctx: Pick<GatewayPluginContext, '
 
 function resolveLaunchUrl(ctx: GatewayPluginContext, base: string): string | undefined {
   const entries: WebEntryUrl[] = []
-  ctx.emit?.(ctx.webServer, 'webserver/entry-url', base, entries)
+  try {
+    ctx.emit?.(ctx.webServer, 'webserver/entry-url', base, entries)
+  } catch (cause) {
+    if (!(cause instanceof AggregateError) || entries.length === 0) throw cause
+    process.stderr.write(`dsh gateway entry-url listener failed: ${cause.errors.map(String).join('; ')}\n`)
+  }
   return entries.find((entry) => entry.open)?.url ?? entries[0]?.url
 }
 
@@ -135,7 +140,7 @@ function announceAuthenticated(
   const base = gatewayUrl(ctx.webServer.port)
   registerMcpToolCatalog(ctx)
   registerSessionManagement(ctx)
-  // session/modelCatalog omits capabilities. Forward the official LLM service's
+  // models/catalog omits capabilities. Forward the official LLM service's
   // resolved metadata without inventing a second capability catalog.
   ctx.webServer.register({
     kind: 'exact',

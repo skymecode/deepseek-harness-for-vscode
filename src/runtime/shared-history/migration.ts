@@ -1,6 +1,9 @@
 import { storedSessionDirectories, issueReason, type HistoryMigrationIssue } from './issues.js'
 import { Context } from '@deepseek-ai/cordis'
-import { Session, SessionId, SessionStore, interruptedTurnClosers, type SessionHeader, type SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset, interruptedTurnClosers, type SessionHeader } from '@deepseek-ai/dsh-session'
+import '@deepseek-ai/dsh-session-data'
+import { PersistedSessionDataService } from '@deepseek-ai/dsh-session-data-persisted'
+import { Session, SessionStore } from '@deepseek-ai/dsh-session-store'
 import type { SessionHandle } from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-session-title'
 import { access, constants, mkdir, readFile, realpath } from 'node:fs/promises'
@@ -171,21 +174,36 @@ async function transferSession(source: SessionHandle, targetContext: Context, so
     return { kind: 'skipped', targetId: id }
   }
   const context = new Context()
-  const fiber = context.plugin(SessionStore)
-  await fiber.await()
-  const parent = Session.create(source.id, [...events, ...interruptedTurnClosers(events)], source.header, source.inheritedEventCount)
-  const detach = context.sessions.enter(parent)
+  const storeFiber = context.plugin(SessionStore)
+  const dataFiber = context.plugin(PersistedSessionDataService)
+  await Promise.all([storeFiber.await(), dataFiber.await()])
   try {
-    const fork = context.sessions.fork(parent, undefined, id)
+    const parentData = await context.sessionData.create(source.header, {
+      seed: [...events, ...interruptedTurnClosers(events)],
+      inheritedEventCount: source.inheritedEventCount,
+    })
+    const parent = Session.fromData(parentData, { mode: 'create' })
+    const lastEvent = parent.snapshotEvents().at(-1)
+    const forkMeta = {
+      ...(source.header.cwd === undefined ? {} : { cwd: source.header.cwd }),
+      ...(source.header.agentPreset === undefined ? {} : { agentPreset: source.header.agentPreset }),
+    }
+    const forkData = lastEvent === undefined
+      ? await context.sessionData.create(id, { ...forkMeta, isSeeded: true }, { seed: [], inheritedEventCount: SessionLogOffset(0) })
+      : await parent.readonlyView().fork(id, { at: lastEvent.seq, meta: forkMeta })
+    const fork = Session.fromData(forkData, { mode: 'create' })
     const lastTitle = events.findLast((event) => event.type === 'session/title')
     const title = lastTitle?.type === 'session/title' ? lastTitle.data.title : 'Conversation'
     // V4 reserves an empty messageSeqs list for a user-authored title.
     // The fork label is a durable user-visible title, so use that source
     // contract instead of the retired fallback marker accepted by V3.
     fork.append('session/title', { title: `${title} (${forkLabel})`, messageSeqs: [], source: { kind: 'user' } })
-    await publish(targetContext, { ...fork.header, ...(source.header.agentPreset === undefined ? {} : { agentPreset: source.header.agentPreset }) }, fork.inheritedEventCount, fork.snapshotEvents())
+    await publish(targetContext, fork.header, fork.inheritedEventCount, fork.snapshotEvents())
     return { kind: 'forked', targetId: id }
-  } finally { detach(); await fiber.dispose() }
+  } finally {
+    await dataFiber.dispose()
+    await storeFiber.dispose()
+  }
 }
 
 async function publish(context: Context, header: SessionHeader, inheritedEventCount: SessionLogOffset, events: Parameters<SessionHandle['append']>[0]): Promise<void> {

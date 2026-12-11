@@ -1,6 +1,18 @@
 # 更新日志
 
-## 未发布（DSH 0.2.3-alpha.3 适配）
+## 未发布（DSH 0.3.0-alpha.1 适配）
+
+> 2026-12-12 更新。内置 DeepSeek Harness 升级至 `0.3.0-alpha.1`，继续随包独立 Node `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）；当前内置 DSH 为 alpha 预发布版，升级前请备份共享历史目录及扩展私有目录。
+
+### 内核升级与官方对齐
+
+- **DSH 升级至 `0.3.0-alpha.1`**：更新 `@deepseek-ai/dsh`、`allowScripts`（`@deepseek-ai/dsh-subprocess-local@0.3.0-alpha.1`）与连接探测补丁白名单（`scripts/patch-dsh-llm-pi-ai.mjs`），同步接入上游 `0.2.3-alpha.4` 至 `0.3.0-alpha.1` 的核心协议、SessionData 架构与 pi-ai 1.9 目录更新。
+- **适配 `models` Remote 命名空间迁移**：将模型目录 RPC 调用从已移除的 `session/modelCatalog` 迁移至 `models/catalog`（[node-gateway-client.ts](src/gateway/node-gateway-client.ts)），并将 `ModelCatalog`、`ModelProviderGroup`、`ModelCatalogFailure`、`ModelReasoningEffort` 类型导入从 `@deepseek-ai/dsh-api-session-controller/types` 迁移至 `@deepseek-ai/dsh-api-settings-controller/types`。
+- **适配 `dsh-session-store` 与 `dsh-session-data` 拆分**：[migration.ts](src/runtime/shared-history/migration.ts) 迁移至 `@deepseek-ai/dsh-session-store`（`Session`、`SessionStore`）与 `@deepseek-ai/dsh-session-data-persisted`（`PersistedSessionDataService`），通过 `ctx.sessionData.create`、`Session.fromData` 与 `parent.readonlyView().fork` 完成历史冲突分叉，替代已移除的 `Session.create` 和 `SessionStore.fork`。
+- **适配内置 `chat` 预设与未记录预设会话选择**：配置项 `deepseekHarness.agentPreset`、预设目录、中英文文案及内联 SVG 图标同步新增官方 `chat`（聊天模式）预设；[harness-gateway-service.ts](src/gateway/harness-gateway-service.ts) 与配置面板接入 `agentPresetSelectable` 投影，使导入会话等未记录预设的历史会话在首轮续聊前可切换预设。
+- **适配 Cordis `emit()` 异常隔离与执行主机工具**：[gateway-runtime-plugin.ts](src/runtime/gateway-runtime-plugin.ts) 收集 `webserver/entry-url` 时容错处理 `AggregateError`，避免无关监听器抛错阻塞启动；为重命名后的执行主机工具（`change_host` / `list_host`）补齐工具卡片图标映射。
+
+### 此前适配（DSH 0.2.3-alpha.3）
 
 > 2026-12-01 更新。内置 DeepSeek Harness 升级至 `0.2.3-alpha.3`，随包独立 Node 升级至 `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）；当前内置 DSH 为 alpha 预发布版，升级前请备份共享历史目录及扩展私有目录。
 

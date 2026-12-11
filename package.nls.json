@@ -22,6 +22,7 @@
   "config.reasoning.max": "Maximum reasoning effort.",
   "config.preset": "Default official Harness Agent Preset for new sessions.",
   "config.preset.standard": "Standard: full coding agent.",
+  "config.preset.chat": "Chat: conversational mode with web search and link reading, without file or terminal tools.",
   "config.preset.code": "PTC: compose multi-step tool operations through the Code Mode SDK.",
   "config.preset.minimal": "Minimal: a reduced coding toolset.",
   "config.preset.cordis": "Creator: inspect the runtime and create custom Agent Presets.",

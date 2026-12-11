@@ -29,7 +29,7 @@ export function localizedPresetDisplay<T extends PresetDisplaySource>(
   t: (source: string) => string,
 ): T & PresetDisplayText {
   const catalogId = BUILT_IN_PRESET_ALIASES[preset.id] ?? preset.id
-  const builtIn = preset.trust !== 'user' && ['standard', 'ptc', 'minimal', 'cordis', 'code'].includes(preset.id)
+  const builtIn = preset.trust !== 'user' && ['standard', 'chat', 'ptc', 'minimal', 'cordis', 'code'].includes(preset.id)
   const catalogEntry = builtIn
     ? AGENT_PRESET_OPTIONS.find((option) => option.id === catalogId)
     : undefined

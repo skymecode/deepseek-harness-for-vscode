@@ -83,11 +83,15 @@ describe.runIf(process.env.DSH_RUNTIME_SMOKE === '1')('DSH 0.2.2 official contra
       const client = runtime.client
       const metadata = await client.modelCapabilities('deepseek-official')
       expect(metadata.find((model) => model.id === 'deepseek-flash')?.context?.contextWindow).toBeGreaterThan(0)
+      const catalog = await client.sessionModelCatalog()
+      expect(catalog.routableProviders).toContain('deepseek-official')
       await client.ensureLegacyCodePreset()
       // 0.2.0 removes the old preset-copy endpoint; legacy sessions retain
       // their recorded preset, while new sessions use a declared preset.
-      expect((await client.agentPresetList()).presets.some((preset) => preset.id === 'minimal' && !preset.broken)).toBe(true)
-      expect((await client.agentPresetList()).presets.some((preset) => preset.id === 'code' && !preset.broken)).toBe(true)
+      const presetRoster = (await client.agentPresetList()).presets
+      expect(presetRoster.some((preset) => preset.id === 'chat' && !preset.broken)).toBe(true)
+      expect(presetRoster.some((preset) => preset.id === 'minimal' && !preset.broken)).toBe(true)
+      expect(presetRoster.some((preset) => preset.id === 'code' && !preset.broken)).toBe(true)
       expect(await client.sessionCreate({ cwd: workspace, agentPreset: 'code' })).toHaveProperty('sessionId')
       const legacy = await client.sessionCreate({ cwd: workspace, agentPreset: 'minimal' })
       expect(legacy.sessionId).toBeDefined()

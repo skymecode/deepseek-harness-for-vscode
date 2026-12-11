@@ -122,4 +122,32 @@ describe('headless Gateway runtime plugin', () => {
       write.mockRestore()
     }
   })
+
+  it('still announces the launch-token URL when another entry-url listener throws in Cordis AggregateError', () => {
+    const register = vi.fn()
+    const webServer = { port: 43123, register }
+    const emit = vi.fn((_target: unknown, event: string, base: string, entries: Array<{ label: string; url: string; open: boolean }>) => {
+      if (event === 'webserver/entry-url') {
+        entries.push({ label: 'dsh web', url: `${base}/?token=launch-token`, open: true })
+        throw new AggregateError([new Error('unrelated listener boom')], 'one or more listeners failed')
+      }
+    })
+    const context = {
+      webServer,
+      provide: vi.fn(),
+      get: vi.fn((name: string) => (name === 'connection' ? {} : undefined)),
+      emit,
+    }
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const err = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+
+    try {
+      apply(context)
+      expect(write).toHaveBeenCalledWith('dsh gateway: http://127.0.0.1:43123/?token=launch-token\n')
+      expect(err).toHaveBeenCalledWith(expect.stringContaining('unrelated listener boom'))
+    } finally {
+      write.mockRestore()
+      err.mockRestore()
+    }
+  })
 })

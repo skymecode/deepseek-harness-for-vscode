@@ -474,6 +474,7 @@ export class HarnessGatewayService implements vscode.Disposable {
       title: this.sessionTitle(String(activeSummary.sessionId)),
       running: activeSummary.running,
       blank: activeSummary.blank,
+      presetSelectable: this.presetSelectable(activeSummary),
       ...(activePreset === undefined ? {} : { agentPreset: activePreset }),
       hasMore: this.hasMore,
       ...(this.models === undefined ? {} : { model: this.models.current }),
@@ -645,7 +646,7 @@ export class HarnessGatewayService implements vscode.Disposable {
     } else {
       const summary = this.summaries.get(sessionId)
       const currentPreset = this.sessionPreset(summary) ?? this.configuration.get().agentPreset
-      const transition = agentPresetTransition(summary?.blank === true, currentPreset, selection.agentPreset)
+      const transition = agentPresetTransition(this.presetSelectable(summary), currentPreset, selection.agentPreset)
       if (transition === 'select-blank-session') {
         await this.selectPreset(selection.agentPreset)
       } else if (transition === 'reject-locked') {
@@ -1023,7 +1024,7 @@ export class HarnessGatewayService implements vscode.Disposable {
       const transition = summary === undefined
         ? 'keep-session'
         : agentPresetTransition(
-          summary.blank === true,
+          this.presetSelectable(summary),
           this.sessionPreset(summary) ?? this.configuration.get().agentPreset,
           configuration.agentPreset,
         )
@@ -1388,11 +1389,12 @@ export class HarnessGatewayService implements vscode.Disposable {
     if (this.execution.get(this.requireActiveSession())?.status !== 'ready') throw new Error(vscode.l10n.t('This session is in preview. Choose Continue here first.'))
     const presetTarget = this.selectionToken()
     const current = this.summaries.get(presetTarget.sessionId)
-    if (current?.blank !== true && this.sessionPreset(current) !== agentPreset) throw new Error(vscode.l10n.t('This session preset is fixed. Create a new session explicitly to use another preset.'))
+    const selectable = this.presetSelectable(current)
+    if (!selectable && this.sessionPreset(current) !== agentPreset) throw new Error(vscode.l10n.t('This session preset is fixed. Create a new session explicitly to use another preset.'))
     this.assertSelection(presetTarget)
     const sessionId = presetTarget.sessionId
     const summary = sessionId === undefined ? undefined : this.summaries.get(sessionId)
-    if (sessionId !== undefined && summary?.blank === true) {
+    if (sessionId !== undefined && summary !== undefined && this.presetSelectable(summary)) {
       await this.requireClient().agentPresetSelect(sessionId as SessionId, agentPreset)
       this.assertSelection(presetTarget)
       this.summaries.set(sessionId, { ...summary, agentPreset })
@@ -2171,6 +2173,16 @@ export class HarnessGatewayService implements vscode.Disposable {
     const active = summary && String(summary.sessionId) === this.activeSessionId ? this.projections.agentPreset : undefined
     const stored = summary?.projections?.values.agentPreset
     return typeof active === 'string' ? active : typeof stored === 'string' ? stored : summary?.agentPreset
+  }
+
+  /** Reads DSH 0.3's `agentPresetSelectable` projection (blank or unrecorded-preset sessions), falling back to `blank`. */
+  private presetSelectable(summary: SessionSummary | undefined): boolean {
+    if (summary === undefined) return false
+    const active = String(summary.sessionId) === this.activeSessionId ? this.projections.agentPresetSelectable : undefined
+    if (typeof active === 'boolean') return active
+    const stored = summary.projections?.values.agentPresetSelectable
+    if (typeof stored === 'boolean') return stored
+    return summary.blank === true
   }
 
   private sessionListItemWithIsolation(summary: SessionSummary): SessionListItem {

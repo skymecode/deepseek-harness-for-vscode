@@ -3,7 +3,7 @@ import type { SessionManagementView } from './session-management.js'
 import type { JobOutputView } from '../gateway/job-output-observer.js'
 import type { HistoryEntry, JobView, SessionSummary, SkillEntry } from '../gateway/gateway-wire.js'
 import type { AgentPresetRow as AgentPresetEntry } from '@deepseek-ai/dsh-agent-preset-registry/types'
-import type { ModelReasoningEffort } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelReasoningEffort } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type {} from '@deepseek-ai/dsh-commands/types'
 import type {} from '@deepseek-ai/dsh-tool-todo'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
@@ -134,6 +134,8 @@ export interface ActiveSessionView {
   readonly title: string
   readonly running: boolean
   readonly blank: boolean
+  /** Whether the session's preset may still be changed (blank or unrecorded preset). */
+  readonly presetSelectable?: boolean
   /** Whether this session is fenced in a dedicated Git worktree. */
   readonly isolated?: boolean
   /** Whether this session shares the current workspace directly. */

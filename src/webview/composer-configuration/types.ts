@@ -21,6 +21,8 @@ export interface ComposerConfigurationInput {
   readonly connected: boolean
   readonly editable: boolean
   readonly blank: boolean
+  /** Whether the session's preset can still be changed (defaults to `blank`). */
+  readonly presetSelectable?: boolean
   readonly current: PromptConfiguration
   readonly sources: readonly ConfigurationOption[]
   readonly models: readonly ModelConfigurationOption[]

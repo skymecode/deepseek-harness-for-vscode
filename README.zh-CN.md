@@ -4,9 +4,9 @@
 
 在 VS Code 中原生运行 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 AI 编码助手扩展。无需克隆上游仓库、安装 Node/npm 或手动部署 Harness；安装匹配平台的 VSIX 即可使用。
 
-> 当前为社区维护的 **0.6.3 扩展**，内置官方 npm 包 `@deepseek-ai/dsh@0.2.3-alpha.3`（Typert Remote 协议）和独立 Node `24.22.3`。当前内置 DSH 为 alpha 预发布版本，DeepSeek Harness 仍处于 Developer Preview。
+> 当前为社区维护的 **0.6.3 扩展**，内置官方 npm 包 `@deepseek-ai/dsh@0.3.0-alpha.1`（Typert Remote 协议）和独立 Node `24.22.3`。当前内置 DSH 为 alpha 预发布版本，DeepSeek Harness 仍处于 Developer Preview。
 
-当前版本已将内置运行时升级至 DSH `0.2.3-alpha.3` 与 Node `24.22.3`，适配了新版 Gateway 令牌认证（`webserver/entry-url` 与 `auth: 'required'`）、可组合工具注册表（`tools.getAll()`）及规范化的 `/types` 模块导出。详见[中文更新日志](CHANGELOG.md)。
+当前版本已将内置运行时升级至 DSH `0.3.0-alpha.1` 与 Node `24.22.3`，适配了 `models/catalog` 模型目录命名空间、`dsh-session-store` / `dsh-session-data` 会话数据拆分、内置 `chat`（聊天模式）预设与 `agentPresetSelectable` 投影，以及 Cordis `emit()` 异常隔离。详见[中文更新日志](CHANGELOG.md)。
 
 > **运行时升级提示：** Harness 已采用 V4 会话格式。恢复受支持的旧日志时会生成新一代文件，原文件仍保留；旧运行时无法读取新增的 V4 日志。建议升级前备份共享历史目录（默认 `~/.dsh`）及扩展私有目录 `~/.dsh/vscode/harness-home`，不要对正在使用的配置目录直接降级。依赖已移除的 `ctx.agent` 或运行时 `Inbox` API 的第三方插件需要自行适配。本扩展继续使用原生 VS Code 界面，不嵌套官方 Web UI。
 
@@ -119,7 +119,7 @@
 
 **“其他运行时占用”**表示另一个 DSH 后台持有此会话的原生写入锁。此时仍可查看历史，继续对话需要等待占用端释放。回答结束或关闭网页标签不一定释放后台；请在原端释放会话，或在使用结束后停止对应后台，再在扩展点击“重试继续”。目前独立 Host 之间尚未实现自动移交执行权。
 
-两个运行时必须支持相同日志格式：本版使用 **V4／DSH 0.2.3-alpha.3**。旧官方 CLI 无法读取新增的 V4 日志，需升级后使用共享功能；保留 V2/V3 原文件不代表支持降级双向同步。这不是云端、跨设备或 Windows／WSL 跨内核同步，请勿通过网络盘／同步盘同时运行共享日志。大版本升级前建议备份共享目录和原私有目录。
+两个运行时必须支持相同日志格式：本版使用 **V4／DSH 0.3.0-alpha.1**。旧官方 CLI 无法读取新增的 V4 日志，需升级后使用共享功能；保留 V2/V3 原文件不代表支持降级双向同步。这不是云端、跨设备或 Windows／WSL 跨内核同步，请勿通过网络盘／同步盘同时运行共享日志。大版本升级前建议备份共享目录和原私有目录。
 
 ## DSH 插件
 
@@ -149,7 +149,7 @@
 
 ## 配置
 
-当前扩展内置 DSH `0.2.3-alpha.3`。在 VS Code 设置中，`deepseekHarness.webSearchProvider` 可选 `auto`（默认：DeepSeek 模型使用服务端 Messages 搜索且不按次收费，其他模型使用 Search API，由本地 HTTP 抓取页面）、`messages`（始终使用 Messages 搜索＋本地 HTTP 抓取）或 `search-api`（原生 DeepSeek Search/Fetch API）。修改后重载工作台生效。直接 API 使用官方 DeepSeek 凭据，与聊天提供商独立，需账号具备对应 API 权限。关闭 `deepseekHarness.webSearch` 会禁用两种 DeepSeek 网页提供者，保留本地 HTTP 抓取。与官方 DSH 一致，Search API 请求可能附带触发问题的前 128 个字符。
+当前扩展内置 DSH `0.3.0-alpha.1`。在 VS Code 设置中，`deepseekHarness.webSearchProvider` 可选 `auto`（默认：DeepSeek 模型使用服务端 Messages 搜索且不按次收费，其他模型使用 Search API，由本地 HTTP 抓取页面）、`messages`（始终使用 Messages 搜索＋本地 HTTP 抓取）或 `search-api`（原生 DeepSeek Search/Fetch API）。修改后重载工作台生效。直接 API 使用官方 DeepSeek 凭据，与聊天提供商独立，需账号具备对应 API 权限。关闭 `deepseekHarness.webSearch` 会禁用两种 DeepSeek 网页提供者，保留本地 HTTP 抓取。与官方 DSH 一致，Search API 请求可能附带触发问题的前 128 个字符。
 
 
 DSH 0.2.1 的官方 DeepSeek 适配器仅支持 Messages，默认地址为 `https://api.deepseek.com/anthropic`。旧手工配置中的 `llm-deepseek.protocol` 需删除；需要 Chat Completions 的端点应配置为自定义提供商。第三方提供商的协议保持不变。

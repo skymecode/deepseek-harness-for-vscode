@@ -15,12 +15,13 @@ describe('official Harness option catalogs', () => {
 
   it('contains the official reasoning and preset ids', () => {
     expect(REASONING_OPTIONS.map((item) => item.id)).toEqual(['off', 'low', 'high', 'max'])
-    expect(AGENT_PRESET_OPTIONS.map((item) => item.id)).toEqual(['standard', 'ptc', 'minimal', 'cordis'])
+    expect(AGENT_PRESET_OPTIONS.map((item) => item.id)).toEqual(['standard', 'chat', 'ptc', 'minimal', 'cordis'])
   })
 
   it('falls back safely when settings contain stale values', () => {
     expect(modelId('unknown')).toBe('deepseek-flash')
     expect(reasoningEffort('unknown')).toBe('high')
+    expect(agentPresetId('chat')).toBe('chat')
     expect(agentPresetId('code')).toBe('ptc')
     expect(agentPresetId('unknown')).toBe('standard')
   })

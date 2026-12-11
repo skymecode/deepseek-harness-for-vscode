@@ -197,3 +197,35 @@ async function clientAgainstJson(body: string): Promise<NodeGatewayClient> {
   const address = server.address() as AddressInfo
   return new NodeGatewayClient(`http://127.0.0.1:${address.port}`)
 }
+
+describe('NodeGatewayClient models namespace', () => {
+  it('calls models/catalog for the host model catalog', async () => {
+    const requests: { readonly method: string; readonly payload: unknown }[] = []
+    const server = createServer((request, response) => {
+      void (async () => {
+        const chunks: Buffer[] = []
+        for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+        const message = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+          readonly rpcId: string
+          readonly method: string
+          readonly payload: unknown
+        }
+        requests.push(message)
+        response.setHeader('content-type', 'application/json')
+        response.end(JSON.stringify({
+          type: 'server-response',
+          rpcId: message.rpcId,
+          result: { ok: true, value: { default: { provider: 'deepseek-official', model: 'deepseek-flash' }, routableProviders: ['deepseek-official'], groups: [], failures: [] } },
+        }))
+      })()
+    })
+    servers.push(server)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address() as AddressInfo
+    const client = new NodeGatewayClient(`http://127.0.0.1:${address.port}`)
+
+    const catalog = await client.sessionModelCatalog()
+    expect(catalog.routableProviders).toEqual(['deepseek-official'])
+    expect(requests).toEqual([expect.objectContaining({ method: 'models/catalog', payload: { args: {} } })])
+  })
+})
