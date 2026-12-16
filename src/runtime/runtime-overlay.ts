@@ -16,6 +16,11 @@ export function renderOverlay(configuration: HarnessConfiguration, gatewayPlugin
   const searchProviderLine = !configuration.webSearch || webSearchProvider === 'auto'
     ? ''
     : `\n    searchProvider: ${directWebApi ? 'deepseek-search-api' : 'deepseek-official'}`
+  const cuaToggleRow = configuration.computerUse === false ? `- id: ui-cua
+  config:
+    enabled: false
+
+` : ''
   const historyRows = historyHome === undefined ? '' : `
 - id: session-persistence-jsonl
   config:
@@ -41,6 +46,19 @@ ${historyRows}
   disabled: true
 - id: ui-sidebar-documentpreview
   disabled: true
+
+# The native workbench renders Computer Use approvals directly instead of
+# mounting the official ui-cua countdown UI, so disable automatic approval
+# expiry to prevent unseen timeouts. Preserve agentPreset because patches
+# replace the entire row config.
+${cuaToggleRow}- id: cua-macos
+  config:
+    agentPreset: ptc
+    approvalTimeoutMs: false
+- id: cua-windows
+  config:
+    agentPreset: ptc
+    approvalTimeoutMs: false
 
 # rc.3 disables full-text search in the shipped Web profile. The native history
 # panel still searches message contents; build an ephemeral index on first use.

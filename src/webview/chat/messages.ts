@@ -221,7 +221,7 @@ function renderTool(item: ChatItem): HTMLElement {
     title: toolDisplayName(item.title || t('tool')),
     glyph: toolIcon(item.title),
     status: item.status,
-    ...(item.detail?.trim() ? { preview: toolPreviewText(item.detail) } : {}),
+    ...(item.detail?.trim() ? { preview: toolPreviewText(item.detail, item.title) } : {}),
   }))
   if (item.detail && item.detail.trim() !== '') {
     details.append(toolSectionLabel(t('toolArguments'), estimateReasoningTokens(item.detail)))
@@ -384,6 +384,8 @@ const TOOL_ICONS = new Map<string, IconName>([
   // Vision / images.
   ['read_image', 'image'], ['vision_describe', 'image'], ['vision_ocr', 'image'], ['screenshot', 'image'],
   ['image', 'image'], ['ocr', 'image'],
+  // Computer Use.
+  ['cua', 'monitor'], ['cua_run_code', 'monitor'],
   // Skills.
   ['skill', 'skillDoc'], ['skills', 'skillDoc'],
 ])
@@ -405,6 +407,15 @@ function toolPreviewText(detail: string, toolName?: string): string {
       if (isShellTool(named)) {
         const command = stringField(parsed, 'command', 'cmd', 'code', 'script')
         if (command !== undefined) return summarizeLine(command)
+      }
+      if (named === 'cua' && typeof parsed.method === 'string' && parsed.method.trim() !== '') {
+        const params = isRecord(parsed.params) ? parsed.params : undefined
+        const target = params === undefined ? undefined : stringField(params, 'app', 'query', 'windowId', 'text')
+        return summarizeLine(target === undefined ? parsed.method : `${parsed.method} · ${target}`)
+      }
+      if (named === 'cua_run_code' && typeof parsed.code === 'string' && parsed.code.trim() !== '') {
+        const firstLine = parsed.code.split('\n').map((line) => line.trim()).find((line) => line !== '')
+        if (firstLine !== undefined) return summarizeLine(firstLine)
       }
       if (typeof parsed.description === 'string' && parsed.description.trim() !== '') {
         return summarizeLine(parsed.description)
@@ -509,6 +520,13 @@ function renderToolArguments(named: string | undefined, args: unknown): Document
     const command = stringField(args, 'command', 'cmd', 'code', 'script')
     if (command !== undefined) {
       return `\`\`\`bash\n${command}\n\`\`\``
+    }
+  }
+  // Computer Use program runner: show the TypeScript code block.
+  if (named === 'cua_run_code') {
+    const code = stringField(args, 'code')
+    if (code !== undefined) {
+      return `\`\`\`ts\n${code}\n\`\`\``
     }
   }
   // Read-family: show the path and any start/end pointers.

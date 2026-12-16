@@ -103,6 +103,24 @@ export interface QuestionOptionView {
   readonly description?: string
 }
 
+export type QuestionIntentView =
+  | {
+      readonly kind: 'approval'
+      readonly approve: string
+      readonly reject: string
+      readonly remember?: { readonly approve: string; readonly reject: string }
+      readonly subject?: { readonly name: string; readonly icon?: string }
+      readonly display?: {
+        readonly question: Readonly<Record<string, string>>
+        readonly detail?: Readonly<Record<string, string>>
+        readonly approve?: Readonly<Record<string, string>>
+      }
+    }
+  | {
+      readonly kind: 'plan-review'
+      readonly approve: string
+    }
+
 export interface PendingQuestionView {
   readonly key: string
   readonly questions: readonly {
@@ -112,6 +130,7 @@ export interface PendingQuestionView {
     readonly detail?: string
     readonly options: readonly QuestionOptionView[]
     readonly multiSelect: boolean
+    readonly intent?: QuestionIntentView
   }[]
 }
 

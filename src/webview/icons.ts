@@ -12,7 +12,7 @@ export type IconName =
   | 'menu' | 'more' | 'plus' | 'plugins' | 'settings' | 'back' | 'fork' | 'import'
   | 'export' | 'close' | 'refresh' | 'timeline' | 'details' | 'attach'
   | 'pin' | 'unpin' | 'archive' | 'restore' | 'sendNow' | 'warning'
-  | 'terminal' | 'edit' | 'read' | 'search' | 'web' | 'workflow'
+  | 'terminal' | 'edit' | 'read' | 'search' | 'web' | 'workflow' | 'monitor'
   | 'subagent' | 'tool' | 'check' | 'cancel' | 'chevron' | 'checkSquare'
   | 'star' | 'sparkle' | 'question' | 'image' | 'atom' | 'bulb' | 'doc' | 'skillDoc' | 'spinner' | 'whale' | 'shield' | 'chat'
 
@@ -45,6 +45,7 @@ const PATHS: Record<IconName, string> = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/>',
   web: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
   workflow: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
   subagent: '<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
   tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',

@@ -1,39 +1,29 @@
 # 更新日志
 
-## 未发布（DSH 0.3.0-alpha.1 适配）
-
-> 2026-12-12 更新。内置 DeepSeek Harness 升级至 `0.3.0-alpha.1`，继续随包独立 Node `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）；当前内置 DSH 为 alpha 预发布版，升级前请备份共享历史目录及扩展私有目录。
-
-### 内核升级与官方对齐
-
-- **DSH 升级至 `0.3.0-alpha.1`**：更新 `@deepseek-ai/dsh`、`allowScripts`（`@deepseek-ai/dsh-subprocess-local@0.3.0-alpha.1`）与连接探测补丁白名单（`scripts/patch-dsh-llm-pi-ai.mjs`），同步接入上游 `0.2.3-alpha.4` 至 `0.3.0-alpha.1` 的核心协议、SessionData 架构与 pi-ai 1.9 目录更新。
-- **适配 `models` Remote 命名空间迁移**：将模型目录 RPC 调用从已移除的 `session/modelCatalog` 迁移至 `models/catalog`（[node-gateway-client.ts](src/gateway/node-gateway-client.ts)），并将 `ModelCatalog`、`ModelProviderGroup`、`ModelCatalogFailure`、`ModelReasoningEffort` 类型导入从 `@deepseek-ai/dsh-api-session-controller/types` 迁移至 `@deepseek-ai/dsh-api-settings-controller/types`。
-- **适配 `dsh-session-store` 与 `dsh-session-data` 拆分**：[migration.ts](src/runtime/shared-history/migration.ts) 迁移至 `@deepseek-ai/dsh-session-store`（`Session`、`SessionStore`）与 `@deepseek-ai/dsh-session-data-persisted`（`PersistedSessionDataService`），通过 `ctx.sessionData.create`、`Session.fromData` 与 `parent.readonlyView().fork` 完成历史冲突分叉，替代已移除的 `Session.create` 和 `SessionStore.fork`。
-- **适配内置 `chat` 预设与未记录预设会话选择**：配置项 `deepseekHarness.agentPreset`、预设目录、中英文文案及内联 SVG 图标同步新增官方 `chat`（聊天模式）预设；[harness-gateway-service.ts](src/gateway/harness-gateway-service.ts) 与配置面板接入 `agentPresetSelectable` 投影，使导入会话等未记录预设的历史会话在首轮续聊前可切换预设。
-- **适配 Cordis `emit()` 异常隔离与执行主机工具**：[gateway-runtime-plugin.ts](src/runtime/gateway-runtime-plugin.ts) 收集 `webserver/entry-url` 时容错处理 `AggregateError`，避免无关监听器抛错阻塞启动；为重命名后的执行主机工具（`change_host` / `list_host`）补齐工具卡片图标映射。
-
-### 此前适配（DSH 0.2.3-alpha.3）
-
-> 2026-12-01 更新。内置 DeepSeek Harness 升级至 `0.2.3-alpha.3`，随包独立 Node 升级至 `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）；当前内置 DSH 为 alpha 预发布版，升级前请备份共享历史目录及扩展私有目录。
-
-### 内核升级与官方对齐
-
-- **DSH 升级至 `0.2.3-alpha.3` 与 Node `24.22.3`**：更新 `@deepseek-ai/dsh`、`node`、`allowScripts` 与连接探测补丁白名单（`scripts/patch-dsh-llm-pi-ai.mjs`），移除已过时的 `undici: 8.12.2` override 以沿用上游 `8.12.4`，并同步收紧内置 Node 版本校验（`^24.22.3 || >=26.13.1`）。
-- **适配 Gateway 新版令牌认证与路由鉴权**：[gateway-runtime-plugin.ts](src/runtime/gateway-runtime-plugin.ts)、[mcp-tool-catalog.ts](src/runtime/mcp-tool-catalog.ts) 与 [session-management.ts](src/runtime/session-management.ts) 迁移至 `0.2.3` 的 `webserver/entry-url` 入口收集与 `auth: 'required'` / `peer` 鉴权机制，移除已废弃的 `connection.authenticatedUrl` 与 `connection.authorizeIndex` 调用。
-- **适配工具注册表与模块导出规范化**：将 MCP 工具目录读取从 `tools.schemas()` 切换至可组合工具注册表的 `tools.getAll()`；将 `MessageId` / `JobId` 导入从已移除的 `/brand` 子路径迁移至 `/types` 与包根导出。
-- **文档工具与打包说明同步**：为改名后的 `document_render` / `document_convert` / `document_recalculate`（及历史 `office_*`）工具补齐工具卡片图标映射，并更新 `.vscodeignore` 中 `dsh-tool-document` 注释。
-
 ## 0.6.3
 
-> 2026-11-21 更新。内置 DeepSeek Harness 升级至 `0.2.2-rc.5`，继续随包独立 Node `24.22.2`；内置 DSH 仍为候选版本，升级前请备份共享历史目录及扩展私有目录。
+> 2026-12-16 正式发布。内置 DeepSeek Harness 升级至 `0.3.0-rc.3`（候选版本），随包独立 Node 升级至 `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）。扩展为正式版，内置 DSH 仍为候选版本；升级前请备份共享历史目录及扩展私有目录。
 
-### 内核升级与官方对齐
+### DSH 0.3.0-rc.3 内核升级与 Computer Use / Chat 适配
 
-- **DSH 升级至 `0.2.2-rc.5`**：更新 `@deepseek-ai/dsh`、`allowScripts` 与连接探测补丁白名单（`scripts/patch-dsh-llm-pi-ai.mjs`），同步接入上游子代理、工具与运行时稳定性修复。
-- **路由感知默认联网搜索（`auto`）**：`deepseekHarness.webSearchProvider` 新增 `"auto"` 并设为默认值，对齐上游路由选择策略——DeepSeek 模型默认使用服务端 Messages 搜索（不按次收费），其他第三方或自定义模型默认使用 DeepSeek Search API，网页抓取默认使用本地 HTTP；保留 `"messages"` 与 `"search-api"` 显式覆盖选项，并适配 `dsh-web-deepseek-api` 的 `searchBaseURL` / `searchApiKeyEnv` / `fetchBaseURL` / `fetchApiKeyEnv` 配置协议。
-- **Office 与安装包精简适配**：将已移除的 `office-to-pdf` 替换为禁用 `office-kit`；`.vscodeignore` 同步排除 `libreoffice-kit-wasm` 与 `libreoffice-kit`，同时保留 `dsh-office-kit` 以满足 `dsh-tool-office` 的静态导入需求。
-- **子代理与插件管理协议对齐**：适配 `SubagentPromptRequest` 移除 `parentSessionId` 与 `mode`，并将子代理中断调用从 `subagents/interruptByParent` 迁移至 `subagents/interruptByUser`；同步更新 `BundleInfo` 测试夹具。
+- **DSH 升级至 `0.3.0-rc.3` 与 Node `24.22.3`**：更新 `@deepseek-ai/dsh`、`node`、`allowScripts`（`@deepseek-ai/dsh-subprocess-local@0.3.0-rc.3`）与连接探测补丁白名单（`scripts/patch-dsh-llm-pi-ai.mjs`），移除过时的 `undici` override 并收紧内置 Node 版本校验（`^24.22.3 || >=26.13.1`）。
+- **适配内置 Computer Use 桌面自动化（macOS / Windows）**：跟随上游 `0.3.0-rc.2` / `0.3.0-rc.3` 默认启用内置 `ui-cua`、`cua` / `cua_run_code` 工具及内置 `computer-use` Skill（Linux 保持平台门控关闭）；新增 VS Code 配置项 `deepseekHarness.computerUse`（默认 `true`，设为 `false` 可一键关闭）；在工作台 overlay 中将 `cua-macos` / `cua-windows` 的 `approvalTimeoutMs` 设为 `false`，避免原生侧边栏下审批卡片在 30 秒后无倒计时自动过期。
+- **结构化审批与首次使用提示卡片**：[interaction-request.ts](src/gateway/interaction-request.ts) 与 [interaction-cards.ts](src/webview/chat/interaction-cards.ts) 接入 `user-questions/request` 的 `intent: 'approval'` 协议——展示应用图标与名称、按 VS Code 语言解析官方多语言文案（含中文）、提供“记住此选择”复选框与一键允许/拒绝按钮（不展示会触发拒绝的自由输入框），并为 `cua-first-use` 首次使用提示提供单按钮确认；同步为 `cua` 与 `cua_run_code` 补充单色 SVG 图标、摘要预览与 TypeScript 代码块渲染。
+- **适配内置 `chat` 预设与工具白名单**：配置项 `deepseekHarness.agentPreset`、预设目录、中英文文案及内联 SVG 图标新增官方 `chat`（聊天模式）预设，同步对齐上游 `chat` 预设的工具白名单（仅允许 `web_search` / `web_fetch` 并省略工作目录上下文），并通过真实运行时烟雾测试验证。
+
+### 核心协议对齐（DSH 0.2.2-rc.5 → 0.3.0-rc.3）
+
+- **模型目录与会话数据架构迁移**：将模型目录 RPC 从 `session/modelCatalog` 迁移至 `models/catalog`（`@deepseek-ai/dsh-api-settings-controller/types`）；[migration.ts](src/runtime/shared-history/migration.ts) 适配 `dsh-session-store` 与 `dsh-session-data-persisted` 拆分（`ctx.sessionData.create`、`Session.fromData`、`parent.readonlyView().fork`）；接入 `agentPresetSelectable` 投影，使导入会话等未记录预设的历史会话在首轮续聊前可切换预设。
+- **Gateway 新版令牌认证与工具注册表**：[gateway-runtime-plugin.ts](src/runtime/gateway-runtime-plugin.ts)、[mcp-tool-catalog.ts](src/runtime/mcp-tool-catalog.ts) 与 [session-management.ts](src/runtime/session-management.ts) 迁移至 `webserver/entry-url` 与 `auth: 'required'` / `peer` 鉴权，并容错处理 Cordis `emit()` 的 `AggregateError`；MCP 工具目录读取切换至可组合工具注册表的 `tools.getAll()`，同步迁移 `MessageId` / `JobId` 导出路径。
+- **子代理与插件协议更新**：适配 `SubagentPromptRequest` 移除 `parentSessionId` 与 `mode`，并将子代理中断调用迁移至 `subagents/interruptByUser`；移除已退役的 `dsh-cua-bundle` 与 `dsh-client-ui-rewind` 依赖路径。
+- **OfficeKit 与安装包精简**：禁用 `office-kit`（替换已移除的 `office-to-pdf`），`.vscodeignore` 排除 `libreoffice-kit-wasm` 与 `libreoffice-kit`；为 `document_render` / `document_convert` / `document_recalculate` 及执行主机工具 `change_host` / `list_host` 补齐工具卡片图标映射。
+
+### 工作台体验与原生能力增强
+
+- **路由感知默认联网搜索（`auto`）**：`deepseekHarness.webSearchProvider` 新增 `"auto"` 并设为默认值——DeepSeek 模型使用服务端 Messages 搜索（不按次收费），其他自定义模型使用 DeepSeek Search API，网页抓取默认使用本地 HTTP；保留 `"messages"` 与 `"search-api"` 显式覆盖选项。
 - **连接设置支持 Google Gemini**：自定义提供商协议下拉列表新增 `Google Gemini`（`google-generative-ai`），对齐 `@deepseek-ai/dsh-llm-pi-ai` 的原生 Gemini 支持。
+- **`/mcp` 概览命令与流式投影优化**：新增 `/mcp` 扩展斜杠命令直达 MCP 概览，并优化流式状态更新以避免全量扫描历史日志。
+- **工作台视觉刷新与交互修复**：刷新工作台面板层级与控件质感，修复推理等级滑杆在跨平台拖动时的卡顿与失准问题。
 
 ## 0.6.2
 

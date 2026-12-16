@@ -37,6 +37,7 @@
   "config.webSearchProvider.auto": "跟随当前会话模型（上游默认）：DeepSeek 模型使用服务端 Messages 搜索（不按次收费）；其他模型使用 DeepSeek Search API，由本地 HTTP 抓取页面。",
   "config.webSearchProvider.messages": "始终通过 Messages 搜索，并由本地 HTTP 抓取页面。",
   "config.webSearchProvider.searchApi": "直接使用 DeepSeek Search 和 Fetch API，无需额外模型请求。需要 DeepSeek 账号具备对应 API 权限。",
+  "config.computerUse": "在 macOS 与 Windows 上启用内置的 Computer Use 桌面自动化能力（DSH 默认开启）。智能体访问任何应用前仍需获得你的明确授权。修改后需重载工作台生效。",
   "config.experimentalAutoEffort": "开启实验性自动推理模式，根据任务复杂度自动调度推理深度。",
   "config.worktreeAutoMerge": "已停用。扩展不再自动创建或合并 worktree；已有独立工作区仅保留手动处理入口。",
   "config.worktreeAutoMerge.never": "仅保留手动“审查 / 合并回 / 丢弃”操作。",

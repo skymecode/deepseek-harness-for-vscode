@@ -51,4 +51,105 @@ describe('actionable interaction projection', () => {
   ])('fails closed on malformed questions %# without breaking the event stream', (request) => {
     expect(projectInteractionRequest({ ...questionFrame(), request }, 'key')).toBeUndefined()
   })
+
+  it('projects structured approval intents, sanitizes subject icons, and ignores malformed intents', () => {
+    const pngIcon = 'data:image/png;base64,iVBORw0KGgo='
+    const frame = {
+      ...questionFrame(),
+      request: {
+        questions: [{
+          id: 'cua-app-access',
+          question: 'Allow computer use to control Safari?',
+          detail: 'Once allowed, the agent can view and operate this app.',
+          options: [
+            { label: 'Allow for this session' },
+            { label: 'Deny' },
+            { label: 'Always allow' },
+            { label: 'Always deny' },
+          ],
+          intent: {
+            kind: 'approval',
+            approve: 'Allow for this session',
+            reject: 'Deny',
+            remember: { approve: 'Always allow', reject: 'Always deny' },
+            subject: { name: 'Safari', icon: pngIcon },
+            display: {
+              question: { en: 'Allow agent?', zh: '允许智能体操作此应用吗？' },
+              detail: { en: 'Detail', zh: '说明' },
+              approve: { en: 'Allow for this session', zh: '本会话允许' },
+            },
+          },
+        }],
+      },
+    }
+    expect(projectInteractionRequest(frame, 'key')).toEqual({
+      kind: 'question',
+      view: {
+        key: 'key',
+        questions: [{
+          id: 'cua-app-access',
+          question: 'Allow computer use to control Safari?',
+          detail: 'Once allowed, the agent can view and operate this app.',
+          options: [
+            { label: 'Allow for this session' },
+            { label: 'Deny' },
+            { label: 'Always allow' },
+            { label: 'Always deny' },
+          ],
+          multiSelect: false,
+          intent: {
+            kind: 'approval',
+            approve: 'Allow for this session',
+            reject: 'Deny',
+            remember: { approve: 'Always allow', reject: 'Always deny' },
+            subject: { name: 'Safari', icon: pngIcon },
+            display: {
+              question: { en: 'Allow agent?', zh: '允许智能体操作此应用吗？' },
+              detail: { en: 'Detail', zh: '说明' },
+              approve: { en: 'Allow for this session', zh: '本会话允许' },
+            },
+          },
+        }],
+      },
+    })
+
+    const unsafeIconFrame = {
+      ...questionFrame(),
+      request: {
+        questions: [{
+          id: 'cua-app-access',
+          question: 'Allow?',
+          options: [{ label: 'Allow' }, { label: 'Deny' }],
+          intent: {
+            kind: 'approval',
+            approve: 'Allow',
+            reject: 'Deny',
+            subject: { name: 'Safari', icon: 'data:image/svg+xml;base64,PHN2Zz4=' },
+          },
+        }],
+      },
+    }
+    expect(projectInteractionRequest(unsafeIconFrame, 'key')).toMatchObject({
+      kind: 'question',
+      view: { questions: [{ intent: { subject: { name: 'Safari' } } }] },
+    })
+    const projected = projectInteractionRequest(unsafeIconFrame, 'key')
+    expect(projected?.kind === 'question' && projected.view.questions[0]?.intent?.kind === 'approval'
+      ? projected.view.questions[0].intent.subject?.icon : 'unexpected').toBeUndefined()
+
+    const badIntentFrame = {
+      ...questionFrame(),
+      request: {
+        questions: [{
+          id: 'q1',
+          question: 'Proceed?',
+          options: [{ label: 'Yes' }],
+          intent: { kind: 'approval', approve: '' },
+        }],
+      },
+    }
+    const fallback = projectInteractionRequest(badIntentFrame, 'key')
+    expect(fallback?.kind).toBe('question')
+    expect(fallback?.kind === 'question' ? fallback.view.questions[0]?.intent : 'bad').toBeUndefined()
+  })
 })

@@ -37,6 +37,7 @@
   "config.webSearchProvider.auto": "Follow the conversation model (upstream default): DeepSeek models use server-side Messages search (no per-search charge); other models use DeepSeek Search API. Local HTTP fetches pages.",
   "config.webSearchProvider.messages": "Always use Messages search with local HTTP page retrieval.",
   "config.webSearchProvider.searchApi": "Direct DeepSeek Search and Fetch APIs, without an auxiliary model request. Requires API access on your DeepSeek account.",
+  "config.computerUse": "Enable built-in Computer Use desktop automation on macOS and Windows (DSH default). Applications still require explicit approval before access. Takes effect after a workbench reload.",
   "config.experimentalAutoEffort": "Enable experimental auto reasoning effort mode to dynamically scale reasoning tokens based on task signals.",
   "config.worktreeAutoMerge": "Retired. The extension no longer creates or merges worktrees automatically; existing checkouts retain manual actions only.",
   "config.worktreeAutoMerge.never": "Keep the manual Review / Merge back / Discard triage only.",

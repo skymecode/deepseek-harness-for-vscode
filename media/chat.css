@@ -2624,6 +2624,41 @@ body.vscode-light .markdown-body .hljs-deletion {
   margin: 0;
   color: var(--vscode-descriptionForeground);
 }
+.approval-subject {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.approval-subject-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  flex: none;
+  object-fit: contain;
+}
+.approval-subject-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.approval-question {
+  color: var(--vscode-foreground);
+  overflow-wrap: anywhere;
+}
+.approval-detail {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.approval-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--vscode-descriptionForeground);
+  cursor: pointer;
+  user-select: none;
+}
 .interaction-actions {
   display: flex;
   justify-content: flex-end;

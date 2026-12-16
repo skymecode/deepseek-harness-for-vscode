@@ -2,7 +2,7 @@
 
 This platform extension bundle contains:
 
-- `@deepseek-ai/dsh` 0.3.0-alpha.1 and its `@deepseek-ai/dsh-*` dependencies
+- `@deepseek-ai/dsh` 0.3.0-rc.3 and its `@deepseek-ai/dsh-*` dependencies
   - Copyright: DeepSeek contributors
   - License: MIT
   - Source: https://github.com/deepseek-ai/deepseek-harness

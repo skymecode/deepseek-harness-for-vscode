@@ -44,6 +44,8 @@ export interface HarnessConfiguration {
   readonly webSearch: boolean
   /** Native DSH web provider selection. Omitted or `auto` follows the conversation model route with local HTTP fetch. */
   readonly webSearchProvider?: 'auto' | 'messages' | 'search-api'
+  /** Whether built-in Computer Use stays enabled on macOS and Windows (defaults to true). */
+  readonly computerUse?: boolean
   /** Auto-attach the active editor selection as context when sending. */
   readonly autoAttachSelection: boolean
   /** Whether experimental automatic reasoning effort mode is enabled. */
@@ -85,6 +87,7 @@ export class ConfigurationService implements vscode.Disposable {
       permissionMode: permissionMode(config.get<string>('permissionMode')),
       webSearch: config.get<boolean>('webSearch', true),
       webSearchProvider: webSearchProviderMode(config.get<string>('webSearchProvider')),
+      computerUse: config.get<boolean>('computerUse', true),
       autoAttachSelection: config.get<boolean>('autoAttachSelection', true),
       experimentalAutoEffort: config.get<boolean>('experimentalAutoEffort', false),
       worktreeAutoMerge: worktreeAutoMergeMode(config.get<string>('worktreeAutoMerge')),
@@ -226,6 +229,7 @@ const RUNTIME_SETTING_KEYS = [
   'deepseekHarness.permissionMode',
   'deepseekHarness.webSearch',
   'deepseekHarness.webSearchProvider',
+  'deepseekHarness.computerUse',
   'deepseekHarness.autoAttachSelection',
   'deepseekHarness.experimentalAutoEffort',
   'deepseekHarness.mcpServers',

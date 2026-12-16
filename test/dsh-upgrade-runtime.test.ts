@@ -149,3 +149,80 @@ describe.runIf(process.env.DSH_RUNTIME_SMOKE === '1')('DSH 0.2.2 official contra
     }
   }, 45_000)
 })
+
+describe.runIf(process.env.DSH_RUNTIME_SMOKE === '1')('DSH 0.3.0-rc.3 official contracts', () => {
+  it('enforces DSH 0.3.0-rc.3 chat preset tool allowlist and built-in Computer Use controls', async () => {
+    const requests: Record<string, unknown>[] = []
+    const server = createServer(async (request, response) => {
+      const chunks: Buffer[] = []
+      for await (const chunk of request) chunks.push(Buffer.from(chunk))
+      requests.push(JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>)
+      response.writeHead(200, { 'content-type': 'text/event-stream' })
+      const event = (type: string, value: object) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`)
+      event('message_start', { message: { id: 'rc3', type: 'message', role: 'assistant', model: 'deepseek-flash', content: [], stop_reason: null, usage: { input_tokens: 4, output_tokens: 0 } } })
+      event('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
+      event('content_block_delta', { index: 0, delta: { type: 'text_delta', text: 'OK' } })
+      event('content_block_stop', { index: 0 })
+      event('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 2 } })
+      event('message_stop', {})
+      response.end()
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/anthropic`
+    const runTurn = async (
+      client: Awaited<ReturnType<typeof bootSmokeRuntime>>['client'],
+      sessionId: Awaited<ReturnType<Awaited<ReturnType<typeof bootSmokeRuntime>>['client']['sessionCreate']>>['sessionId'],
+      marker: string,
+    ) => {
+      for await (const frame of client.sessionFollow({ address: { kind: 'session', sessionId } }, AbortSignal.timeout(20_000))) {
+        if (frame.type === 'snapshot') {
+          await client.sessionPrompt({ requestId: randomUUID() as SessionPromptRequest['requestId'], sessionId, mode: 'queue', content: [{ type: 'text', text: marker }] })
+        } else if (frame.type === 'event' && frame.event.type === 'turn/end') {
+          break
+        }
+      }
+      return requests.find((body) => JSON.stringify(body.messages ?? '').includes(marker))
+    }
+    const defaultRuntime = await bootSmokeRuntime(baseUrl, { protocol: 'messages' })
+    try {
+      const chatSession = await defaultRuntime.client.sessionCreate({ cwd: defaultRuntime.home, agentPreset: 'chat' })
+      const chatBody = await runTurn(defaultRuntime.client, chatSession.sessionId, 'Check chat preset.')
+      expect(chatBody).toBeDefined()
+      const chatTools = ((chatBody?.tools ?? []) as { name: string }[]).map((tool) => tool.name)
+      for (const name of chatTools) {
+        expect(['web_search', 'web_fetch']).toContain(name)
+      }
+      expect(JSON.stringify(chatBody?.system ?? '')).not.toContain('Current working directory')
+
+      if (process.platform === 'darwin' || process.platform === 'win32') {
+        const standardSession = await defaultRuntime.client.sessionCreate({ cwd: defaultRuntime.home, agentPreset: 'standard' })
+        const skills = await defaultRuntime.client.skillList({ sessionId: standardSession.sessionId })
+        expect(skills.skills.some((skill) => skill.name === 'computer-use')).toBe(true)
+        const standardBody = await runTurn(defaultRuntime.client, standardSession.sessionId, 'Check standard preset with CUA.')
+        expect(standardBody).toBeDefined()
+        const standardTools = ((standardBody?.tools ?? []) as { name: string }[]).map((tool) => tool.name)
+        expect(standardTools).toContain('cua_run_code')
+      }
+    } finally {
+      await defaultRuntime.close()
+    }
+
+    if (process.platform === 'darwin' || process.platform === 'win32') {
+      const disabledRuntime = await bootSmokeRuntime(baseUrl, { protocol: 'messages', computerUse: false })
+      try {
+        const standardSession = await disabledRuntime.client.sessionCreate({ cwd: disabledRuntime.home, agentPreset: 'standard' })
+        const skills = await disabledRuntime.client.skillList({ sessionId: standardSession.sessionId })
+        expect(skills.skills.some((skill) => skill.name === 'computer-use')).toBe(false)
+        const disabledBody = await runTurn(disabledRuntime.client, standardSession.sessionId, 'Check standard preset without CUA.')
+        expect(disabledBody).toBeDefined()
+        const standardTools = ((disabledBody?.tools ?? []) as { name: string }[]).map((tool) => tool.name)
+        expect(standardTools).not.toContain('cua_run_code')
+        expect(standardTools).not.toContain('cua')
+      } finally {
+        await disabledRuntime.close()
+      }
+    }
+    server.closeAllConnections()
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }, 60_000)
+})

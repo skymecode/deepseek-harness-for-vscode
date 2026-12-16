@@ -31,6 +31,10 @@ describe('Harness Web profile overlay', () => {
     expect(overlay).not.toContain('id: agent-presets\n')
     expect(overlay).toContain('id: office-kit')
     expect(overlay).toContain('id: ui-sidebar-documentpreview')
+    expect(overlay).toContain('id: cua-macos')
+    expect(overlay).toContain('id: cua-windows')
+    expect(overlay).toContain('approvalTimeoutMs: false')
+    expect(overlay).not.toContain('id: ui-cua')
     expect(overlay).toContain('disabled: true')
     expect(overlay).toContain('defaultPreset: workspace-write')
     expect(overlay).not.toContain('llm-pi-ai')
@@ -96,6 +100,7 @@ describe('Harness Web profile overlay', () => {
     expect(overlay).toContain('defaultPreset: read-only')
     expect(() => load(overlay)).not.toThrow()
   })
+
   it('quotes malicious model text and disables both extra-request reporting plugins', () => {
     const model = 'x\n- id: session-log-deepseek\n  config:\n    enabled: true\n# !!js (() => globalThis.pwned = true)()'
     const parsed = load(renderOverlay({ model, provider: 'deepseek-official', reasoningEffort: 'high',
@@ -109,4 +114,23 @@ describe('Harness Web profile overlay', () => {
     }
   })
 
+  it('disables built-in Computer Use when computerUse is false while keeping approvalTimeoutMs disabled', () => {
+    const rows = load(renderOverlay({
+      model: 'deepseek-flash',
+      reasoningEffort: 'high',
+      agentPreset: 'standard',
+      provider: 'deepseek-official',
+      permissionMode: 'workspace-write',
+      webSearch: true,
+      computerUse: false,
+      autoAttachSelection: false,
+      experimentalAutoEffort: false,
+      worktreeAutoMerge: 'never',
+    }, '/extension/gateway.mjs')) as Array<{ id?: string; config?: Record<string, unknown> }>
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'ui-cua', config: { enabled: false } }),
+      expect.objectContaining({ id: 'cua-macos', config: { agentPreset: 'ptc', approvalTimeoutMs: false } }),
+      expect.objectContaining({ id: 'cua-windows', config: { agentPreset: 'ptc', approvalTimeoutMs: false } }),
+    ]))
+  })
 })
