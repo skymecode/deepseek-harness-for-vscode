@@ -565,6 +565,9 @@ class ComposerConfigurationDom implements ComposerConfigurationComponent {
   private modelButton(snapshot: ComposerConfigurationSnapshot, model: ModelConfigurationOption): HTMLButtonElement {
     const active = model.provider === snapshot.selection.provider && model.id === snapshot.selection.model
     const button = this.optionButton(model, modelIcon(model.id), active, model.providerName)
+    // Hovering a row always reveals the exact id, even when the visible label
+    // is a friendly name rather than the provider's model identifier.
+    button.title = model.label === model.id ? model.label : `${model.label} (${model.id})`
     button.addEventListener('click', () => {
       this.render(this.store.selectModel(model.provider, model.id))
       this.options.onChange()
