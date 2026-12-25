@@ -133,7 +133,7 @@ body {
      the model label ellipsizes inside the toggle instead of pushing the
      permission picker off the single-row composer bar. */
   .configuration-toggle {
-    max-width: min(190px, 44vw);
+    max-width: min(260px, 52vw);
   }
 
   .configuration-toggle-model {
