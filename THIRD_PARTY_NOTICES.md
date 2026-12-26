@@ -2,12 +2,12 @@
 
 This platform extension bundle contains:
 
-- `@deepseek-ai/dsh` 0.3.0-rc.3 and its `@deepseek-ai/dsh-*` dependencies
+- `@deepseek-ai/dsh` 0.4.0-alpha.2 and its `@deepseek-ai/dsh-*` dependencies
   - Copyright: DeepSeek contributors
   - License: MIT
   - Source: https://github.com/deepseek-ai/deepseek-harness
 
-- `dsh-chat-import` 0.26.4
+- `dsh-chat-import` 0.27.0
   - Copyright: Nwflower and contributors
   - License: MIT
   - Source: https://github.com/Nwflower/dsh-chat-import

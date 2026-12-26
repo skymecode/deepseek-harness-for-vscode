@@ -481,6 +481,12 @@ body.history-open .composer-dock {
   white-space: nowrap;
   font-size: 10px;
 }
+.session-snippet-match {
+  background: var(--vscode-editor-findMatchHighlightBackground, color-mix(in srgb, var(--vscode-focusBorder) 28%, transparent));
+  color: var(--vscode-foreground);
+  border-radius: 2px;
+  padding: 0 1px;
+}
 .session-row.active .session-meta {
   color: inherit;
   opacity: 0.75;

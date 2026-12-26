@@ -155,6 +155,7 @@ export type { OptimisticBubble } from '../../domain/optimistic-prompts.js'
 export interface SearchResult {
   readonly sessionId: string
   readonly snippet: string
+  readonly highlights?: readonly (readonly [number, number])[]
 }
 
 export interface CommandMenuState {

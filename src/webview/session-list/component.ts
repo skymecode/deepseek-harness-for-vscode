@@ -6,7 +6,7 @@ type SessionAction = 'selectSession' | 'toggleSessionPin' | 'editSessionTags' | 
 
 interface SessionRow {
   readonly element: HTMLElement
-  update(session: SessionListItem, active: boolean, archived: boolean, snippet: string): void
+  update(session: SessionListItem, active: boolean, archived: boolean, snippet: string, highlights?: readonly (readonly [number, number])[]): void
 }
 
 interface SessionListState {
@@ -15,6 +15,7 @@ interface SessionListState {
   readonly archived: boolean
   readonly archivedIds?: ReadonlySet<string>
   readonly snippets: ReadonlyMap<string, string>
+  readonly highlights?: ReadonlyMap<string, readonly (readonly [number, number])[]>
   readonly emptyMessage: string
 }
 
@@ -73,7 +74,13 @@ export class SessionListComponent {
       for (const session of group) {
         let row = this.rows.get(session.id)
         if (!row) { row = this.createRow(session.id); this.rows.set(session.id, row) }
-        row.update(session, session.id === state.activeId, state.archivedIds?.has(session.id) ?? state.archived, state.snippets.get(session.id) ?? '')
+        row.update(
+          session,
+          session.id === state.activeId,
+          state.archivedIds?.has(session.id) ?? state.archived,
+          state.snippets.get(session.id) ?? '',
+          state.highlights?.get(session.id),
+        )
         place(row.element)
       }
     }
@@ -108,6 +115,7 @@ export class SessionListComponent {
     let archived: boolean | undefined
     let pinned: boolean | undefined
     let tagsSignature = ''
+    let snippetSignature = ''
     const archive = this.action(() => onAction(archived ? 'restoreSession' : 'archiveSession', sessionId))
     actions.append(pin, editTags, archive)
     const worktree = this.action(() => onAction('worktreeAction', sessionId), 'session-worktree-action')
@@ -115,7 +123,7 @@ export class SessionListComponent {
     wrap.append(button, actions, worktree)
     return {
       element: wrap,
-      update: (session, active, nextArchived, nextSnippet) => {
+      update: (session, active, nextArchived, nextSnippet, nextHighlights) => {
         setText(name, session.title)
         const project = session.projectLabel !== undefined && session.projectCurrent === false
           ? ` · ${session.projectLabel}`
@@ -155,7 +163,11 @@ export class SessionListComponent {
           tags.replaceChildren(...values.map(value => this.node('span', 'session-tag', value)))
           tags.classList.toggle('hidden', values.length === 0)
         }
-        setText(snippet, nextSnippet)
+        const nextSnippetSig = nextSnippet === '' ? '' : JSON.stringify([nextSnippet, nextHighlights ?? null])
+        if (snippetSignature !== nextSnippetSig) {
+          snippetSignature = nextSnippetSig
+          renderSnippet(snippet, nextSnippet, nextHighlights)
+        }
         snippet.classList.toggle('hidden', nextSnippet === '')
       },
     }
@@ -184,4 +196,37 @@ export class SessionListComponent {
 
 function setText(element: HTMLElement, value: string): void {
   if (element.textContent !== value) element.textContent = value
+}
+
+function renderSnippet(
+  element: HTMLElement,
+  text: string,
+  highlights: readonly (readonly [number, number])[] | undefined,
+): void {
+  if (text === '' || highlights === undefined || highlights.length === 0) {
+    setText(element, text)
+    return
+  }
+  const doc = element.ownerDocument
+  const fragment = doc.createDocumentFragment()
+  let cursor = 0
+  let matched = false
+  for (const [rawStart, rawEnd] of highlights) {
+    const start = Math.max(cursor, Math.min(text.length, rawStart))
+    const end = Math.max(start, Math.min(text.length, rawEnd))
+    if (end <= start) continue
+    if (start > cursor) fragment.append(doc.createTextNode(text.slice(cursor, start)))
+    const mark = doc.createElement('mark')
+    mark.className = 'session-snippet-match'
+    mark.textContent = text.slice(start, end)
+    fragment.append(mark)
+    cursor = end
+    matched = true
+  }
+  if (!matched) {
+    setText(element, text)
+    return
+  }
+  if (cursor < text.length) fragment.append(doc.createTextNode(text.slice(cursor)))
+  element.replaceChildren(fragment)
 }

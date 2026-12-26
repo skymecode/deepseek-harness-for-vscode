@@ -150,4 +150,29 @@ describe('headless Gateway runtime plugin', () => {
       err.mockRestore()
     }
   })
+
+  it('aliases legacy timer injection to std:timer only for plugins declaring timer', () => {
+    const stdTimer = { setInterval: vi.fn() }
+    const provide = vi.fn()
+    let getListener: ((target: { fiber?: { inject?: Record<string, unknown> }; get(name: string): unknown }, prop: string, error: Error, next: () => unknown) => unknown) | undefined
+    const on = vi.fn((event: string, listener: typeof getListener) => {
+      if (event === 'internal/get') getListener = listener
+    })
+    const context = {
+      webServer: { port: 43123, register: vi.fn() },
+      provide,
+      get: vi.fn((name: string) => (name === 'std:timer' ? stdTimer : undefined)),
+      on,
+    }
+
+    apply(context, { printUrl: false })
+
+    expect(provide).toHaveBeenCalledWith('timer', stdTimer)
+    expect(getListener).toBeDefined()
+    const next = vi.fn(() => 'fallback')
+    expect(getListener?.({ fiber: { inject: { timer: {} } }, get: () => stdTimer }, 'std:timer', new Error('uninjected'), next)).toBe(stdTimer)
+    expect(next).not.toHaveBeenCalled()
+    expect(getListener?.({ fiber: { inject: {} }, get: () => stdTimer }, 'std:timer', new Error('uninjected'), next)).toBe('fallback')
+    expect(next).toHaveBeenCalledTimes(1)
+  })
 })

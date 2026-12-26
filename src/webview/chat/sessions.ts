@@ -55,6 +55,9 @@ export function renderSessions(): void {
   }
   const query = elements.historySearch.value.trim()
   const snippets = new Map(searchResults.map((result) => [result.sessionId, result.snippet]))
+  const highlights = new Map(
+    searchResults.flatMap((result) => (result.highlights && result.highlights.length > 0 ? [[result.sessionId, result.highlights] as const] : [])),
+  )
   const resultIds = new Set(searchResults.map((result) => result.sessionId))
   const archivedIds = new Set(payload.state.archivedSessions.map(session => session.id))
   const inScope = (session: SessionListItem): boolean => showingAllProjects || session.projectCurrent !== false
@@ -82,7 +85,7 @@ export function renderSessions(): void {
       emptyMessage = t('noMatchingConversations')
     }
   }
-  sessionList.update(sessions, { activeId: payload.state.active?.id, archived: showingArchived, archivedIds, snippets, emptyMessage, groupByProject: showingAllProjects })
+  sessionList.update(sessions, { activeId: payload.state.active?.id, archived: showingArchived, archivedIds, snippets, highlights, emptyMessage, groupByProject: showingAllProjects })
   renderHistoryFilter()
 }
 

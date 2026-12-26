@@ -13,6 +13,7 @@ interface SmokeOptions {
   readonly webSearch?: boolean
   readonly webSearchProvider?: 'auto' | 'messages' | 'search-api'
   readonly computerUse?: boolean
+  readonly computerUseSystemInput?: boolean
   readonly mcpServers?: McpServerConfiguration[]
   readonly home?: string
   readonly historyHome?: string
@@ -43,6 +44,7 @@ export async function bootSmokeRuntime(modelBaseUrl: string, options: SmokeOptio
     agentPreset: 'minimal', permissionMode: options.permissionMode ?? 'read-only', webSearch: options.webSearch ?? false,
     webSearchProvider: options.webSearchProvider ?? 'auto',
     ...(options.computerUse === undefined ? {} : { computerUse: options.computerUse }),
+    ...(options.computerUseSystemInput === undefined ? {} : { computerUseSystemInput: options.computerUseSystemInput }),
     autoAttachSelection: false, experimentalAutoEffort: false, worktreeAutoMerge: 'never',
   }, gatewayPlugin, options.historyHome).replace('reasoningEffort: high', `reasoningEffort: high\n    apiKeyEnv: DSH_SMOKE_API_KEY\n    baseURL: ${JSON.stringify(modelBaseUrl)}`) : renderOverlay({
     mcpServers: options.mcpServers ?? [],
@@ -50,6 +52,7 @@ export async function bootSmokeRuntime(modelBaseUrl: string, options: SmokeOptio
     agentPreset: 'minimal', permissionMode: options.permissionMode ?? 'read-only', webSearch: options.webSearch ?? false,
     webSearchProvider: options.webSearchProvider ?? 'auto',
     ...(options.computerUse === undefined ? {} : { computerUse: options.computerUse }),
+    ...(options.computerUseSystemInput === undefined ? {} : { computerUseSystemInput: options.computerUseSystemInput }),
     autoAttachSelection: false, experimentalAutoEffort: false, worktreeAutoMerge: 'never',
   }, gatewayPlugin, options.historyHome).replace('provider: "deepseek-official"', 'provider: "smoke"')
   if (!messages) {

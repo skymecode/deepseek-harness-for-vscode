@@ -98,8 +98,9 @@ export class HarnessGatewayService implements vscode.Disposable {
   private streamAbort: AbortController | undefined
   private followAbort: AbortController | undefined
   private jobsAbort: AbortController | undefined
+  private searchAbort: AbortController | undefined
   private readonly jobOutput = new JobOutputObserver(() => this.fireChange())
-  /** Per-session follow cursor (the snapshot `cursor` handed to session/page). */
+  /** Per-session follow cursor (the snapshot `cursor` handed to session/events). */
   private readonly followCursor = new Map<string, number>()
   private readonly assistantStream = new AssistantStreamState()
   private readonly interactions = new PendingInteractions()
@@ -682,13 +683,33 @@ export class HarnessGatewayService implements vscode.Disposable {
     return (this.models?.groups.find((group) => group.id === provider)?.models ?? []).map((model) => ({ ...model, inputModalities: this.modelMetadata.get(`${provider}/${model.id}`)?.inputModalities ?? [] }))
   }
 
-  async searchSessions(query: string): Promise<{ readonly sessionId: string; readonly snippet: string }[]> {
+  async searchSessions(query: string): Promise<{
+    readonly sessionId: string
+    readonly snippet: string
+    readonly highlights?: readonly (readonly [number, number])[]
+  }[]> {
     const normalized = query.trim()
+    this.searchAbort?.abort()
+    this.searchAbort = undefined
     if (normalized === '') return []
-    const result = await this.requireClient().sessionSearch({ query: normalized })
-    return result.items
-      .filter((item) => this.summaries.has(String(item.sessionId)))
-      .map((item) => ({ sessionId: String(item.sessionId), snippet: item.snippet }))
+    const abort = new AbortController()
+    this.searchAbort = abort
+    try {
+      const result = await this.requireClient().sessionSearch({ query: normalized, archived: 'include' }, abort.signal)
+      if (abort.signal.aborted) return []
+      return result.items
+        .filter((item) => this.summaries.has(String(item.sessionId)))
+        .map((item) => ({
+          sessionId: String(item.sessionId),
+          snippet: item.snippet,
+          ...(Array.isArray(item.highlights) && item.highlights.length > 0 ? { highlights: item.highlights } : {}),
+        }))
+    } catch (cause) {
+      if (abort.signal.aborted) return []
+      throw cause
+    } finally {
+      if (this.searchAbort === abort) this.searchAbort = undefined
+    }
   }
 
   /** Native DSH Schedule deletion; does not resume the owning Session. */
@@ -1973,8 +1994,10 @@ export class HarnessGatewayService implements vscode.Disposable {
       readonly workspace?: unknown
       readonly workspaceId?: unknown
     }
-    const archived = value.type === 'baseline' ? value.value?.archivedSessionIds : value.type === 'archived' ? value.archivedSessionIds : undefined
-    const pinned = value.type === 'baseline' ? value.value?.pinnedSessionIds : value.type === 'pinned' ? value.pinnedSessionIds : undefined
+    if (value.type === 'environment' || value.type === 'environmentRemoved') return
+    const isFullSnapshot = value.type === 'baseline' || value.type === 'replace'
+    const archived = isFullSnapshot ? value.value?.archivedSessionIds : value.type === 'archived' ? value.archivedSessionIds : undefined
+    const pinned = isFullSnapshot ? value.value?.pinnedSessionIds : value.type === 'pinned' ? value.pinnedSessionIds : undefined
     if (archived !== undefined) {
       this.archivedFromHost = archived.map(String)
       // A host snapshot is authoritative: establish the baseline before
@@ -1983,7 +2006,7 @@ export class HarnessGatewayService implements vscode.Disposable {
       this.archives.installFromHost(this.archivedFromHost)
     }
     if (pinned !== undefined) this.pinnedFromHost = pinned.map(String)
-    if (value.type === 'baseline' && value.value?.items !== undefined) this.installWorkspaceOrder(value.value.items)
+    if (isFullSnapshot && value.value?.items !== undefined) this.installWorkspaceOrder(value.value.items)
     if (value.type === 'upsert') this.installWorkspaceView(value.workspace)
     if (value.type === 'remove' && value.workspaceId === this.workspaceOrderOwner) {
       this.workspaceSessionOrder = []
@@ -2408,6 +2431,8 @@ export class HarnessGatewayService implements vscode.Disposable {
     this.completions.clear()
     this.streamAbort?.abort()
     this.streamAbort = undefined
+    this.searchAbort?.abort()
+    this.searchAbort = undefined
     this.jobOutput.stop()
     this.interactions.disconnect()
     // Abort in-flight unary calls before replacing the client. Otherwise a

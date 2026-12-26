@@ -24,8 +24,8 @@ describe('known importer compatibility upgrade', () => {
   })
   it('updates the old bundled version without enabling a disabled plugin', async () => {
     const { manager, install } = fixture()
-    vi.spyOn(manager, 'listInstalled').mockResolvedValue([{ name: 'dsh-chat-import', version: '0.6.2', enabled: false, source: 'file:vendor/import.tgz', includesWebClient: true }])
+    vi.spyOn(manager, 'listInstalled').mockResolvedValue([{ name: 'dsh-chat-import', version: '0.26.4', enabled: false, source: 'file:vendor/import.tgz', includesWebClient: true }])
     await manager.ensureDefaultPlugins()
-    expect(install).toHaveBeenCalledWith('vendor/plugins/dsh-chat-import-0.26.4.tgz', false)
+    expect(install).toHaveBeenCalledWith('vendor/plugins/dsh-chat-import-0.27.0.tgz', false)
   })
 })

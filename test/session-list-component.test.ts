@@ -136,6 +136,26 @@ describe('session history during live updates', () => {
     expect(f.button('one').textContent).toContain('<img src=x onerror=alert(1)>')
   })
 
+  it('highlights search snippet spans safely for CJK and untrusted text', () => {
+    const f = fixture()
+    const snippets = new Map<string, string>([
+      ['cjk', '已升级至最新版本并完成适配'],
+      ['xss', '<img src=x> match text'],
+    ])
+    const highlights = new Map<string, readonly (readonly [number, number])[]>([
+      ['cjk', [[4, 8]]],
+      ['xss', [[0, 11], [12, 17]]],
+    ])
+    f.component.update([session('cjk'), session('xss')], { ...f.state, snippets, highlights })
+    const cjkSnippet = f.button('cjk').querySelector('.session-snippet')!
+    expect(cjkSnippet.textContent).toBe('已升级至最新版本并完成适配')
+    expect(Array.from(cjkSnippet.querySelectorAll('mark.session-snippet-match')).map((m) => m.textContent)).toEqual(['最新版本'])
+
+    const xssSnippet = f.button('xss').querySelector('.session-snippet')!
+    expect(xssSnippet.querySelector('img')).toBeNull()
+    expect(Array.from(xssSnippet.querySelectorAll('mark.session-snippet-match')).map((m) => m.textContent)).toEqual(['<img src=x>', 'match'])
+  })
+
   it('shows the project name only on sessions from another project', () => {
     const f = fixture()
     f.update([

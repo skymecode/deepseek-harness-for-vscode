@@ -16,9 +16,14 @@ export function renderOverlay(configuration: HarnessConfiguration, gatewayPlugin
   const searchProviderLine = !configuration.webSearch || webSearchProvider === 'auto'
     ? ''
     : `\n    searchProvider: ${directWebApi ? 'deepseek-search-api' : 'deepseek-official'}`
-  const cuaToggleRow = configuration.computerUse === false ? `- id: ui-cua
+  const cuaRow = configuration.computerUse === false ? `- id: ui-cua
   config:
     enabled: false
+
+` : configuration.computerUseSystemInput === false ? `- id: ui-cua
+  config:
+    enabled: true
+    blockSystemInput: true
 
 ` : ''
   const historyRows = historyHome === undefined ? '' : `
@@ -47,11 +52,18 @@ ${historyRows}
 - id: ui-sidebar-documentpreview
   disabled: true
 
+# Keep product telemetry and analytics disabled in the native VS Code host
+# (DSH 0.4.0 widened their enablement condition to include the web profile).
+- id: desktop-product-telemetry
+  disabled: true
+- id: product-analytics
+  disabled: true
+
 # The native workbench renders Computer Use approvals directly instead of
 # mounting the official ui-cua countdown UI, so disable automatic approval
 # expiry to prevent unseen timeouts. Preserve agentPreset because patches
 # replace the entire row config.
-${cuaToggleRow}- id: cua-macos
+${cuaRow}- id: cua-macos
   config:
     agentPreset: ptc
     approvalTimeoutMs: false
@@ -59,13 +71,6 @@ ${cuaToggleRow}- id: cua-macos
   config:
     agentPreset: ptc
     approvalTimeoutMs: false
-
-# rc.3 disables full-text search in the shipped Web profile. The native history
-# panel still searches message contents; build an ephemeral index on first use.
-- id: session-query-sqlite
-  config:
-    path: ':memory:'
-    openAt: first-search
 
 - insert:
     # Keep the official API transport alive by providing only the bind facts

@@ -15,7 +15,7 @@ describe.runIf(process.env.DSH_RUNTIME_SMOKE === '1')('DSH 0.2.2 official contra
     let fixture = ''
     let importer = ''
     const runtime = await bootSmokeRuntime('http://127.0.0.1:1', { prepare: async (home, extensionRoot) => {
-      importer = join(extensionRoot, 'vendor/plugins/dsh-chat-import-0.26.4.tgz')
+      importer = join(extensionRoot, 'vendor/plugins/dsh-chat-import-0.27.0.tgz')
       fixture = join(home, 'fixture-bundle')
       await mkdir(fixture)
       await writeFile(join(fixture, 'package.json'), JSON.stringify({ name, version: '1.0.0', type: 'module', main: './index.js', dsh: { bundle: { patch: './cordis.patch.yml' } } }))
@@ -225,4 +225,73 @@ describe.runIf(process.env.DSH_RUNTIME_SMOKE === '1')('DSH 0.3.0-rc.3 official c
     server.closeAllConnections()
     await new Promise<void>((resolve) => server.close(() => resolve()))
   }, 60_000)
+})
+
+describe.runIf(process.env.DSH_RUNTIME_SMOKE === '1')('DSH 0.4.0-alpha.2 official contracts', () => {
+  it('supports streamed CJK substring search, session/events paging, and workspace environments', async () => {
+    const server = createServer((request, response) => {
+      request.resume()
+      response.writeHead(200, { 'content-type': 'text/event-stream' })
+      const event = (type: string, value: object) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`)
+      event('message_start', { message: { id: 'alpha2', type: 'message', role: 'assistant', model: 'deepseek-flash', content: [], stop_reason: null, usage: { input_tokens: 4, output_tokens: 0 } } })
+      event('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
+      event('content_block_delta', { index: 0, delta: { type: 'text_delta', text: '已完成工作区环境与中文检索适配。' } })
+      event('content_block_stop', { index: 0 })
+      event('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 8 } })
+      event('message_stop', {})
+      response.end()
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    let secondaryDir = ''
+    const runtime = await bootSmokeRuntime(`http://127.0.0.1:${(server.address() as AddressInfo).port}/anthropic`, {
+      protocol: 'messages',
+      computerUseSystemInput: false,
+      prepare: async (home) => {
+        secondaryDir = join(home, 'extra-folder')
+        await mkdir(secondaryDir)
+      },
+    })
+    try {
+      const { client } = runtime
+      const ws = await client.workspaceCreate(runtime.home)
+      expect(ws.workspace.defaultEnvironmentId).toEqual(expect.any(String))
+      const updatedEnv = await client.workspaceUpdateEnvironment({
+        environmentId: ws.workspace.defaultEnvironmentId,
+        resources: [{ kind: 'dir', path: runtime.home }, { kind: 'dir', path: secondaryDir }],
+      })
+      expect(updatedEnv.environment.resources).toHaveLength(2)
+
+      for await (const frame of client.workspaceFollow(AbortSignal.timeout(5_000))) {
+        expect(frame.type).toBe('baseline')
+        if (frame.type === 'baseline') {
+          expect(frame.value.environments.some((env) => env.environmentId === ws.workspace.defaultEnvironmentId)).toBe(true)
+        }
+        break
+      }
+
+      const created = await client.sessionCreate({ workspaceId: ws.workspace.workspaceId, agentPreset: 'chat' })
+      let cursor = 0
+      for await (const frame of client.sessionFollow({ address: { kind: 'session', sessionId: created.sessionId } }, AbortSignal.timeout(20_000))) {
+        if (frame.type === 'snapshot') {
+          await client.sessionPrompt({ requestId: randomUUID() as SessionPromptRequest['requestId'], sessionId: created.sessionId, mode: 'queue', content: [{ type: 'text', text: '请验证流式中文搜索。' }] })
+        } else if (frame.type === 'event') {
+          cursor = Math.max(cursor, frame.event.seq)
+          if (frame.event.type === 'turn/end') break
+        }
+      }
+      const page = await client.sessionPage({ address: { kind: 'session', sessionId: created.sessionId }, throughSeq: cursor, maxMessages: 20 })
+      expect(page.records.length).toBeGreaterThan(0)
+      expect(page.cursor).toBe(cursor)
+
+      const search = await client.sessionSearch({ query: '中文检索' })
+      expect(search.available).toBe(true)
+      const hit = search.items.find((item) => item.sessionId === created.sessionId)
+      expect(hit).toBeDefined()
+      expect(hit?.highlights.length).toBeGreaterThan(0)
+    } finally {
+      await runtime.close()
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  }, 45_000)
 })

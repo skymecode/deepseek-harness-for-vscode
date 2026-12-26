@@ -27,9 +27,14 @@ interface GatewayPluginContext {
     register(route: GatewayIndexRoute): unknown
   }
   provide(name: 'webRuntime', value: GatewayRuntimeValues): void
+  provide(name: 'timer', value: unknown): void
   get(name: string): unknown
   emit?(target: unknown, event: 'webserver/entry-url', baseUrl: string, entries: WebEntryUrl[]): void
   on?(event: 'dispose', listener: () => Promise<void>): unknown
+  on?(
+    event: 'internal/get',
+    listener: (target: { readonly fiber?: { readonly inject?: Record<string, unknown> }; get(name: string): unknown }, name: string, error: Error, next: () => unknown) => unknown,
+  ): unknown
 }
 
 interface GatewayRuntimeConfig {
@@ -63,6 +68,7 @@ export function gatewayUrl(port: number): string {
  */
 export function apply(ctx: GatewayPluginContext, config: GatewayRuntimeConfig = {}): void {
   ctx.provide('webRuntime', { lanAddresses: [], trustedHosts: [] })
+  registerLegacyTimerAlias(ctx)
   if (config.printUrl === false) return
 
   const announce = (): void => {
@@ -120,6 +126,25 @@ export async function registerLegacyCodePreset(ctx: Pick<GatewayPluginContext, '
   const definition = ptc.options.config as PresetDefinition
   const dispose = await presets.register({ ...definition, id: 'code', name: 'PTC (legacy code)', order: 99 })
   ctx.on?.('dispose', dispose)
+}
+
+/**
+ * DSH 0.4.0 moved the timer service key from `timer` to `std:timer`.
+ * Alias `timer` to `std:timer` so existing community plugins declaring
+ * `inject: ['timer']` (including the bundled Super Injector) keep activating
+ * and calling `ctx.setInterval` / `ctx.timeout` without breaking strict
+ * injection checks for plugins that declare neither.
+ */
+function registerLegacyTimerAlias(ctx: GatewayPluginContext): void {
+  const stdTimer = ctx.get('std:timer')
+  if (stdTimer === undefined || ctx.get('timer') !== undefined) return
+  ctx.provide('timer', stdTimer)
+  ctx.on?.('internal/get', (target, prop, _error, next) => {
+    if (prop === 'std:timer' && target.fiber?.inject !== undefined && 'timer' in target.fiber.inject && !('std:timer' in target.fiber.inject)) {
+      return target.get('std:timer')
+    }
+    return next()
+  })
 }
 
 function resolveLaunchUrl(ctx: GatewayPluginContext, base: string): string | undefined {

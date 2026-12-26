@@ -268,6 +268,11 @@
           "default": true,
           "markdownDescription": "%config.computerUse%"
         },
+        "deepseekHarness.computerUseSystemInput": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%config.computerUseSystemInput%"
+        },
         "deepseekHarness.experimentalAutoEffort": {
           "type": "boolean",
           "default": false,
@@ -311,7 +316,7 @@
     "vitest": "^4.0.0"
   },
   "dependencies": {
-    "@deepseek-ai/dsh": "0.3.0-rc.3",
+    "@deepseek-ai/dsh": "0.4.0-alpha.2",
     "dompurify": "3.4.17",
     "highlight.js": "^11.12.0",
     "markdown-it": "15.0.3",
@@ -327,7 +332,7 @@
     "protobufjs@7.6.6": true,
     "@vscode/vsce-sign@2.0.9": true,
     "node@24.22.3": true,
-    "@deepseek-ai/dsh-subprocess-local@0.3.0-rc.3": true,
+    "@deepseek-ai/dsh-subprocess-local@0.4.0-alpha.2": true,
     "koffi@3.1.1": true,
     "@google/genai@2.32.0": false,
     "fsevents@2.3.3": false

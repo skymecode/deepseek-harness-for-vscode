@@ -16,7 +16,7 @@ import { installedBundleViews } from './bundle-views.js'
 
 const PROFILE = 'web'
 const DEFAULT_PLUGINS_SEED_FILE = 'default-plugins-seeded.json'
-const DEFAULT_PLUGINS_SEED_VERSION = 4
+const DEFAULT_PLUGINS_SEED_VERSION = 5
 const MAX_ERROR_OUTPUT = 12_000
 
 /** Manages the exact `web` profile booted by this extension through DSH's CLI. */
@@ -140,7 +140,7 @@ export class DshPluginManager {
     const installedNames = new Set(installed.map((item) => item.name))
     for (const plugin of DEFAULT_BUILTIN_PLUGINS.filter((entry) => entry.installedName !== ROUTING_SUITE_MANIFEST.injector.name)) {
       const current = installed.find(item => item.name === plugin.installedName || item.name === plugin.npmPackage)
-      const upgrade = current?.name === 'dsh-chat-import' && ['0.6.2', '0.22.2'].includes(current.version)
+      const upgrade = current?.name === 'dsh-chat-import' && ['0.6.2', '0.22.2', '0.26.4'].includes(current.version)
       if (current && !upgrade) continue
       // A prior user removal stays removed; only repair the known incompatible bundled version.
       if (seeded >= 2 && !current) continue

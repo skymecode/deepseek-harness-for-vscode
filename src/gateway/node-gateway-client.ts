@@ -1,4 +1,10 @@
-import type { WorkspaceCreateValue } from '@deepseek-ai/dsh-api-workspace-controller/types'
+import type {
+  EnvironmentResourcesCheckRequest,
+  EnvironmentResourcesCheckValue,
+  EnvironmentUpdateRequest,
+  EnvironmentValue,
+  WorkspaceCreateValue,
+} from '@deepseek-ai/dsh-api-workspace-controller/types'
 import type { SessionPreview } from '../domain/session-management.js'
 import type { LlmResolvedModelInfo as DshLlmResolvedModelInfo } from '@deepseek-ai/dsh-llm/types'
 import type { ChangesSummary as DshChangesSummary } from './workspace-changes.js'
@@ -32,7 +38,7 @@ import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { Agent as UndiciAgent, fetch as undiciFetch } from 'undici'
 import { RpcId, serverResponseSchema, type ClientRequest, type ServerResponse } from '@deepseek-ai/dsh-client-connection'
-import type { SessionPage } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { SessionEventsPage } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { AgentPresetRoster } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import type { CommandDescriptor as WireCommandDescriptor } from '@deepseek-ai/dsh-commands/types'
 import type { CredentialInfo } from '@deepseek-ai/dsh-credentials/types'
@@ -53,7 +59,10 @@ import type {
   SessionPromptValue,
   SessionQueueMutation,
   SessionRenameValue,
-  SessionSearchValue,
+  SessionSearchFrame,
+  SessionSearchItem,
+  SessionSearchResult,
+  SessionSearchStreamRequest,
   SessionSelectModelValue,
   SessionSummary,
   SessionUpdateQueueValue,
@@ -340,9 +349,27 @@ export class NodeGatewayClient {
     return await this.callRaw<{ readonly sessionId: unknown }>('session/fork', { request })
   }
 
-  /** Session search (Typert `session/search`). */
-  async sessionSearch(request: { readonly query: string }): Promise<SessionSearchValue> {
-    return await this.callRaw<SessionSearchValue>('session/search', { request })
+  /** Streamed session content search (Typert `session/searchStream`). */
+  sessionSearchStream(request: SessionSearchStreamRequest, signal: AbortSignal): AsyncGenerator<SessionSearchFrame> {
+    return this.openStream<SessionSearchFrame>('session/searchStream', { request }, signal)
+  }
+
+  /** Collects one complete `session/searchStream` query (defaults to `archived: 'include'`). */
+  async sessionSearch(request: SessionSearchStreamRequest, signal?: AbortSignal): Promise<SessionSearchResult> {
+    const effectiveSignal = signal ?? AbortSignal.timeout(this.importTimeoutMs)
+    const items: SessionSearchItem[] = []
+    let hasMore = false
+    let available = true
+    let complete = true
+    for await (const frame of this.sessionSearchStream({ archived: 'include', ...request }, effectiveSignal)) {
+      if (frame.type === 'matches') items.push(...frame.items)
+      else {
+        hasMore = frame.hasMore
+        available = frame.available
+        complete = frame.complete
+      }
+    }
+    return { items, hasMore, available, complete }
   }
 
   /** Session model selection (Typert `session/selectModel`). */
@@ -365,9 +392,9 @@ export class NodeGatewayClient {
     return await this.callRaw<SessionUpdateQueueValue>('session/updateQueue', { request })
   }
 
-  /** One backward page of a session log (Typert `session/page`). */
-  async sessionPage(request: SessionPageRequest): Promise<SessionPage> {
-    return await this.callRaw<SessionPage>('session/page', { request })
+  /** One backward page of a session log (Typert `session/events`). */
+  async sessionPage(request: SessionPageRequest): Promise<SessionEventsPage> {
+    return await this.callRaw<SessionEventsPage>('session/events', { request })
   }
 
   /** Session event stream: snapshot window plus ordered events (Typert `session/follow`). */
@@ -408,6 +435,16 @@ export class NodeGatewayClient {
   /** Reuse the native canonical-folder Workspace; this does not create a directory. */
   async workspaceCreate(path: string): Promise<WorkspaceCreateValue> {
     return this.callRaw('workspace/create', { request: { path } })
+  }
+
+  /** Replace the resource list of one saved Workspace environment (Typert `workspace/updateEnvironment`). */
+  async workspaceUpdateEnvironment(request: EnvironmentUpdateRequest): Promise<EnvironmentValue> {
+    return await this.callRaw<EnvironmentValue>('workspace/updateEnvironment', { request })
+  }
+
+  /** Check which candidate environment resources are unavailable on the Host (Typert `workspace/checkResources`). */
+  async workspaceCheckResources(request: EnvironmentResourcesCheckRequest): Promise<EnvironmentResourcesCheckValue> {
+    return await this.callRaw<EnvironmentResourcesCheckValue>('workspace/checkResources', { request })
   }
 
   /** Archive one session (Typert `workspace/archiveSession`). */

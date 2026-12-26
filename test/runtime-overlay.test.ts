@@ -31,6 +31,9 @@ describe('Harness Web profile overlay', () => {
     expect(overlay).not.toContain('id: agent-presets\n')
     expect(overlay).toContain('id: office-kit')
     expect(overlay).toContain('id: ui-sidebar-documentpreview')
+    expect(overlay).toContain('id: desktop-product-telemetry')
+    expect(overlay).toContain('id: product-analytics')
+    expect(overlay).not.toContain('id: session-query-sqlite')
     expect(overlay).toContain('id: cua-macos')
     expect(overlay).toContain('id: cua-windows')
     expect(overlay).toContain('approvalTimeoutMs: false')
@@ -131,6 +134,25 @@ describe('Harness Web profile overlay', () => {
       expect.objectContaining({ id: 'ui-cua', config: { enabled: false } }),
       expect.objectContaining({ id: 'cua-macos', config: { agentPreset: 'ptc', approvalTimeoutMs: false } }),
       expect.objectContaining({ id: 'cua-windows', config: { agentPreset: 'ptc', approvalTimeoutMs: false } }),
+    ]))
+  })
+
+  it('blocks Computer Use system input when computerUseSystemInput is false while keeping Computer Use enabled', () => {
+    const rows = load(renderOverlay({
+      model: 'deepseek-flash',
+      reasoningEffort: 'high',
+      agentPreset: 'standard',
+      provider: 'deepseek-official',
+      permissionMode: 'workspace-write',
+      webSearch: true,
+      computerUse: true,
+      computerUseSystemInput: false,
+      autoAttachSelection: false,
+      experimentalAutoEffort: false,
+      worktreeAutoMerge: 'never',
+    }, '/extension/gateway.mjs')) as Array<{ id?: string; config?: Record<string, unknown> }>
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'ui-cua', config: { enabled: true, blockSystemInput: true } }),
     ]))
   })
 })

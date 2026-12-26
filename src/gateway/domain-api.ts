@@ -9,14 +9,24 @@
  */
 import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/types'
-export type { WorkspaceArchiveValue, WorkspaceFollowFrame, WorkspacePinValue } from '@deepseek-ai/dsh-api-workspace-controller/types'
+import type { SessionSearchItem, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/types'
+export type {
+  EnvironmentResourcesCheckRequest,
+  EnvironmentResourcesCheckValue,
+  EnvironmentUpdateRequest,
+  EnvironmentValue,
+  EnvironmentView,
+  WorkspaceArchiveValue,
+  WorkspaceFollowFrame,
+  WorkspacePinValue,
+} from '@deepseek-ai/dsh-api-workspace-controller/types'
 
 export type {
   SessionAddress,
   SessionControlFrame,
   SessionCreateRequest,
   SessionCreateValue,
+  SessionEventsPage,
   SessionFollowFrame,
   SessionFollowRequest,
   SessionListValue,
@@ -25,13 +35,23 @@ export type {
   SessionPromptRequest,
   SessionPromptValue,
   SessionRenameValue,
-  SessionSearchValue,
+  SessionSearchFrame,
+  SessionSearchItem,
+  SessionSearchStreamRequest,
   SessionSelectModelValue,
   SessionSummary,
   SessionUpdateQueueValue,
   SkillEntry,
   SkillListValue,
 } from '@deepseek-ai/dsh-api-session-controller/types'
+
+/** Aggregated result collected from one `session/searchStream` query. */
+export interface SessionSearchResult {
+  readonly items: readonly SessionSearchItem[]
+  readonly hasMore: boolean
+  readonly available: boolean
+  readonly complete: boolean
+}
 
 /** One client-requested mutation of a pending queue item. */
 export type SessionQueueMutation =

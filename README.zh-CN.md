@@ -4,25 +4,25 @@
 
 在 VS Code 中原生运行 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 AI 编码助手扩展。无需克隆上游仓库、安装 Node/npm 或手动部署 Harness；安装匹配平台的 VSIX 即可使用。
 
-> 当前为社区维护的 **0.6.3 正式版**，内置官方 npm 包 `@deepseek-ai/dsh@0.3.0-rc.3`（Typert Remote 协议）和独立 Node `24.22.3`。扩展为正式版，内置 DSH 为候选版本（RC），DeepSeek Harness 仍处于 Developer Preview。
+> 当前源码分支已跟进至官方 npm 包 **`@deepseek-ai/dsh@0.4.0-alpha.2`**（alpha 预发布版，Typert Remote 协议）与独立 Node `24.22.3`（最新已发布 VSIX 为 **0.6.3 正式版**）。DeepSeek Harness 仍处于 Developer Preview。
 
-本版将内置运行时升级至 DSH `0.3.0-rc.3` 与 Node `24.22.3`，适配内置 Computer Use 桌面自动化（含 `deepseekHarness.computerUse` 开关、防超时配置与多语言结构化审批卡片）、内置 `chat`（聊天模式）预设与 `agentPresetSelectable` 投影、`models/catalog` 与 `dsh-session-store`/`dsh-session-data` 架构、路由感知默认联网搜索（`auto`）、Google Gemini 协议及 `/mcp` 概览命令。详见[中文更新日志](CHANGELOG.md)。
+当前分支将内置运行时升级至 DSH `0.4.0-alpha.2` 与 Node `24.22.3`，迁移会话分页（`session/events`）与流式中文/子串全文搜索（`session/searchStream` + 安全 `<mark>` 命中高亮），适配 Workspace v3 多目录环境协议，新增 `deepseekHarness.computerUseSystemInput` 开关（对齐 `0.3.0-rc.4+` 按会话审批的系统输入能力），启用内置进度更新与辅助模型并显式关闭产品遥测，随包 `dsh-chat-import` 升级至 `0.27.0`，同时保留旧 `timer` 社区插件对 `std:timer` 的兼容。详见[中文更新日志](CHANGELOG.md)。
 
-> **运行时升级提示：** Harness 已采用 V4 会话格式。恢复受支持的旧日志时会生成新一代文件，原文件仍保留；旧运行时无法读取新增的 V4 日志。建议升级前备份共享历史目录（默认 `~/.dsh`）及扩展私有目录 `~/.dsh/vscode/harness-home`，不要对正在使用的配置目录直接降级。依赖已移除的 `ctx.agent` 或运行时 `Inbox` API 的第三方插件需要自行适配。本扩展继续使用原生 VS Code 界面，不嵌套官方 Web UI。
+> **运行时升级提示：** Harness 采用 V4 会话格式，且 DSH `0.4.0` 会将 `workspace.json` 与 `schedule.json` 升级至 v3 结构（并记录 `environment/change` 事件）。恢复受支持的旧日志时会生成新一代文件并保留原文件，但旧运行时无法读取 V4 日志及 v3 工作区/定时任务元数据；建议升级前备份共享历史目录（默认 `~/.dsh`）及扩展私有目录 `~/.dsh/vscode/harness-home`，不要对正在使用的配置目录直接降级。依赖已移除的 `ctx.agent` 或运行时 `Inbox` API 的第三方插件需要自行适配。本扩展继续使用原生 VS Code 界面，不嵌套官方 Web UI。
 
 启动优先使用官方运行时包解析器。仅在确认是旧版模块冲突时执行一次有备份的修复，不再在每次启动或安装插件前搬动普通配置包。
 
-## 0.6.3 正式版更新
+## 未发布更新（DSH 0.4.0-alpha.2 适配）
 
-本次更新将工作台升级并适配至 DSH `0.3.0-rc.3`：
+当前源码在已发布的 `0.6.3` 基础上，将工作台升级并适配至 DSH `0.4.0-alpha.2`：
 
-- **内置 DSH `0.3.0-rc.3` 与 Node `24.22.3`**：同步更新 `@deepseek-ai/dsh`、随包独立 Node、`allowScripts` 与连接探测补丁白名单，适配新版 Gateway 令牌鉴权（`webserver/entry-url`、`auth: 'required'`）、`models/catalog`、`dsh-session-store`/`dsh-session-data` 拆分及可组合工具注册表。
-- **内置 Computer Use 桌面自动化（macOS / Windows）**：跟随上游默认启用 `cua` / `cua_run_code` 工具与 `computer-use` Skill，新增 `deepseekHarness.computerUse` 开关（默认 `true`），关闭原生侧边栏下的 30 秒审批自动过期，接入带应用图标、“记住此选择”与中文文案的结构化审批卡片，并优化 `cua` / `cua_run_code` 工具卡片渲染。
-- **内置 `chat` 预设与预设选择增强**：新增官方 `chat`（聊天模式）预设（仅开放 `web_search` / `web_fetch`，不注入工作目录上下文），并接入 `agentPresetSelectable` 支持导入等未记录预设会话在续聊前切换预设。
-- **路由感知联网搜索（`auto`）与 Google Gemini 支持**：`deepseekHarness.webSearchProvider` 默认设为 `auto`（DeepSeek 模型使用服务端 Messages 搜索且不按次收费，其他模型使用 Search API，本地 HTTP 抓取页面）；连接设置新增 `Google Gemini`（`google-generative-ai`）协议。
-- **工作台交互与打包优化**：新增 `/mcp` 概览命令、刷新面板控件质感并修复推理滑杆拖动流畅度，精简 VSIX 中的 OfficeKit/WASM 体积，并对齐子代理与插件管理协议。
+- **内置 DSH `0.4.0-alpha.2` 与 Node `24.22.3`**：同步更新 `@deepseek-ai/dsh`、`allowScripts` 与连接探测补丁白名单，继承 `pi-ai` 1.11 模型目录与 Gemini 兼容修复。
+- **流式中文/子串搜索与 `session/events` 分页**：迁移至流式 `session/searchStream`（`session-search-sqlite`）与 `session/events`，自动取消被覆盖的在途搜索，在会话列表安全渲染 `<mark>` 命中高亮，并移除过时的 `session-query-sqlite` 覆盖。
+- **Workspace v3 多目录环境协议**：处理 `workspace/follow` 的 `replace` / `environment` / `environmentRemoved` 增量帧，并接入 `workspace/updateEnvironment` 与 `workspace/checkResources` 接口。
+- **Computer Use 系统级输入开关与隐私默认项**：新增 `deepseekHarness.computerUseSystemInput`（默认 `true`，对齐上游按会话审批的系统输入请求；设为 `false` 可禁用），并显式关闭 `desktop-product-telemetry` 与 `product-analytics`。
+- **插件生态兼容**：随包 `dsh-chat-import` 升级至 `0.27.0`（支持 `<0.5.0`），并在 `gateway-runtime-plugin` 中为声明 `inject: ['timer']` 的旧社区插件（如随包 `dsh-super-injector@0.3.3`）提供 `timer` → `std:timer` 兼容桥接。
 
-从 [v0.6.3 正式版页面](https://github.com/skymecode/deepseek-harness-for-vscode/releases/tag/v0.6.3) 下载对应平台 VSIX，安装后重新加载 VS Code。推送版本标签后，由 GitHub Actions 构建并发布四个平台的附件；Marketplace 发布另行处理。完整中文变更见[更新日志](CHANGELOG.md#063)。
+如需预构建安装包，可从最新已发布的 [v0.6.3 正式版页面](https://github.com/skymecode/deepseek-harness-for-vscode/releases/tag/v0.6.3) 下载对应平台 VSIX，安装后重新加载 VS Code。完整中文变更见[更新日志](CHANGELOG.md)。
 
 ## 内核更新策略
 
@@ -119,7 +119,7 @@
 
 **“其他运行时占用”**表示另一个 DSH 后台持有此会话的原生写入锁。此时仍可查看历史，继续对话需要等待占用端释放。回答结束或关闭网页标签不一定释放后台；请在原端释放会话，或在使用结束后停止对应后台，再在扩展点击“重试继续”。目前独立 Host 之间尚未实现自动移交执行权。
 
-两个运行时必须支持相同日志格式：本版使用 **V4／DSH 0.3.0-rc.3**。旧官方 CLI 无法读取新增的 V4 日志，需升级后使用共享功能；保留 V2/V3 原文件不代表支持降级双向同步。这不是云端、跨设备或 Windows／WSL 跨内核同步，请勿通过网络盘／同步盘同时运行共享日志。大版本升级前建议备份共享目录和原私有目录。
+两个运行时必须支持相同日志与元数据格式：本版使用 **V4 日志 / Workspace v3（DSH 0.4.0-alpha.2）**。旧官方 CLI 无法读取新增的 V4 日志或 v3 工作区/定时任务元数据，需升级后使用共享功能；保留 V2/V3 原文件不代表支持降级双向同步。这不是云端、跨设备或 Windows／WSL 跨内核同步，请勿通过网络盘／同步盘同时运行共享日志。大版本升级前建议备份共享目录和原私有目录。
 
 ## DSH 插件
 
@@ -149,7 +149,7 @@
 
 ## 配置
 
-当前扩展内置 DSH `0.3.0-rc.3`。在 VS Code 设置中，`deepseekHarness.webSearchProvider` 可选 `auto`（默认：DeepSeek 模型使用服务端 Messages 搜索且不按次收费，其他模型使用 Search API，由本地 HTTP 抓取页面）、`messages`（始终使用 Messages 搜索＋本地 HTTP 抓取）或 `search-api`（原生 DeepSeek Search/Fetch API）。修改后重载工作台生效。直接 API 使用官方 DeepSeek 凭据，与聊天提供商独立，需账号具备对应 API 权限。关闭 `deepseekHarness.webSearch` 会禁用两种 DeepSeek 网页提供者，保留本地 HTTP 抓取。与官方 DSH 一致，Search API 请求可能附带触发问题的前 128 个字符。
+当前扩展内置 DSH `0.4.0-alpha.2`。在 VS Code 设置中，`deepseekHarness.webSearchProvider` 可选 `auto`（默认：DeepSeek 模型使用服务端 Messages 搜索且不按次收费，其他模型使用 Search API，由本地 HTTP 抓取页面）、`messages`（始终使用 Messages 搜索＋本地 HTTP 抓取）或 `search-api`（原生 DeepSeek Search/Fetch API）。修改后重载工作台生效。直接 API 使用官方 DeepSeek 凭据，与聊天提供商独立，需账号具备对应 API 权限。关闭 `deepseekHarness.webSearch` 会禁用两种 DeepSeek 网页提供者，保留本地 HTTP 抓取。与官方 DSH 一致，Search API 请求可能附带触发问题的前 128 个字符。
 
 
 DSH 0.2.1 的官方 DeepSeek 适配器仅支持 Messages，默认地址为 `https://api.deepseek.com/anthropic`。旧手工配置中的 `llm-deepseek.protocol` 需删除；需要 Chat Completions 的端点应配置为自定义提供商。第三方提供商的协议保持不变。
@@ -184,6 +184,7 @@ MCP 默认关闭。启用前请检查 MCP Server 的代码、权限和网络行�
 | `deepseekHarness.provider` | `deepseek-official` | 在扩展“连接设置”面板中选择的默认来源 |
 | `deepseekHarness.permissionMode` | `workspace-write` | `read-only` / `workspace-write` / `danger-full-access` |
 | `deepseekHarness.computerUse` | `true` | 在 macOS 与 Windows 上启用内置 Computer Use |
+| `deepseekHarness.computerUseSystemInput` | `true` | 允许 Computer Use 请求系统级鼠标/键盘输入（按会话审批）；设为 `false` 可阻止 |
 | `deepseekHarness.autoAttachSelection` | `true` | 发送时自动附加当前编辑器选区 |
 
 提供商端点与只写凭据引用统一交给内置 Harness 设置/凭据服务管理。API Key 保存在扩展私有的 Harness Home 中，不会回传给 Webview，也不会写入项目 `.vscode/settings.json`。本地 OpenAI 兼容端点可以不填写 API Key。旧版 `deepseekHarness.apiKey`、`baseUrl` 和 `providers` 会在首次连接时迁移并清除。

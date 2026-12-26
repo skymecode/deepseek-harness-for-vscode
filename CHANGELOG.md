@@ -1,5 +1,18 @@
 # 更新日志
 
+## 未发布（DSH 0.4.0-alpha.2 适配）
+
+> 2026-12-26 适配更新。内置 DeepSeek Harness 升级至 `0.4.0-alpha.2`（alpha 预发布版），随包独立 Node 保持 `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）。**升级提示**：DSH 0.4.0 将 `workspace.json` 与 `schedule.json` 升级至 v3 结构并引入 `environment/change` 事件，旧版本 DSH 无法读取升级后的 v3 元数据；升级前请备份共享历史目录（默认 `~/.dsh`）与扩展私有目录（`~/.dsh/vscode/harness-home`），不要直接降级继续写入同一配置目录。
+
+### DSH 0.4.0-alpha.2 内核升级与新特性适配
+
+- **DSH 升级至 `0.4.0-alpha.2`**：更新 `@deepseek-ai/dsh`、`allowScripts`（`@deepseek-ai/dsh-subprocess-local@0.4.0-alpha.2`）与连接探测补丁白名单（`scripts/patch-dsh-llm-pi-ai.mjs`），继承上游 `pi-ai` 1.11 模型目录与 Gemini 兼容修复。
+- **流式全文搜索与高亮（`session/searchStream` + `session-search-sqlite`）**：将历史搜索从已移除的 `session/search` 迁移至流式 `session/searchStream`，自动取消被新输入取代的在途搜索；依托上游 `session-search-sqlite`（`warmup: true`）支持中文/CJK、数字及跨标题/对话/思考/工具结果的任意子串检索，并在原生会话列表（[component.ts](src/webview/session-list/component.ts)）安全渲染 `<mark>` 命中片段高亮；同步移除已失效的 `session-query-sqlite` overlay 覆盖。
+- **会话分页与 Workspace v3 环境协议**：将分页读取从已移除的 `session/page` 迁移至 `session/events`；在 [node-gateway-client.ts](src/gateway/node-gateway-client.ts) 与 [harness-gateway-service.ts](src/gateway/harness-gateway-service.ts) 接入 Workspace v3 环境更新协议（`workspace/follow` 的 `replace` / `environment` / `environmentRemoved` 帧，以及 `workspace/updateEnvironment` 与 `workspace/checkResources` 接口）。
+- **Computer Use 系统级输入开关**：对齐上游 `0.3.0-rc.4+` 将 `ui-cua.blockSystemInput` 默认值调整为 `false`（允许按会话审批后请求系统鼠标/键盘输入），新增 VS Code 配置项 `deepseekHarness.computerUseSystemInput`（默认 `true`，设为 `false` 可恢复阻止系统级输入请求）。
+- **原生进度更新、辅助模型与遥测关闭**：随 `standard` / `ptc` 预设启用 `@deepseek-ai/dsh-progress-updates`（过程更新继续沿用工作台流式呈现与回合结束后折叠）及 `@deepseek-ai/dsh-auxiliary-model`；在 [runtime-overlay.ts](src/runtime/runtime-overlay.ts) 中显式关闭 0.4.0 扩展到 `web` profile 的 `desktop-product-telemetry` 与 `product-analytics`。
+- **随包与社区插件兼容**：随包 `dsh-chat-import` 升级至 `0.27.0`（支持 DSH `<0.5.0`，`DEFAULT_PLUGINS_SEED_VERSION = 5`，自动平滑升级已知的 `0.26.4` 安装并保留启停状态）；在 [gateway-runtime-plugin.ts](src/runtime/gateway-runtime-plugin.ts) 提供受控的 `timer` → `std:timer` 兼容别名，确保声明 `inject: ['timer']` 的既有社区插件（含内置固定校验的 `dsh-super-injector@0.3.3`）在 DSH 0.4.0 上正常激活。
+
 ## 0.6.3
 
 > 2026-12-16 正式发布。内置 DeepSeek Harness 升级至 `0.3.0-rc.3`（候选版本），随包独立 Node 升级至 `24.22.3`（匹配上游 `^24.22.3 || >=26.13.1` 要求）。扩展为正式版，内置 DSH 仍为候选版本；升级前请备份共享历史目录及扩展私有目录。

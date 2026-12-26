@@ -89,3 +89,53 @@ it('follows native background-job output and terminal status', async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()))
   }
 })
+
+it('collects streamed session/searchStream batches and calls session/events for history paging', async () => {
+  const methods: string[] = []
+  const server = createServer((request, response) => {
+    void (async () => {
+      const chunks: Buffer[] = []
+      for await (const chunk of request) chunks.push(Buffer.from(chunk))
+      const message = JSON.parse(Buffer.concat(chunks).toString()) as { rpcId: string; method: string }
+      methods.push(message.method)
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ type: 'server-response', rpcId: message.rpcId, result: { ok: true, value: { records: [], hasMore: false, cursor: 5 } } }))
+    })()
+  })
+  const sockets = new WebSocketServer({ server, path: '/api/remote.mux' })
+  let openedSearch: unknown
+  sockets.on('connection', (socket) => socket.on('message', (data) => {
+    const message = JSON.parse(data.toString()) as { type: string; streamId: string; endpoint: string; payload: unknown }
+    if (message.type !== 'open' || message.endpoint !== 'session/searchStream') return
+    openedSearch = message
+    for (const value of [
+      { type: 'matches', items: [{ sessionId: 's-1', field: 'response', snippet: 'hello world', highlights: [[6, 11]] }] },
+      { type: 'matches', items: [{ sessionId: 's-2', field: 'title', snippet: 'world tour', highlights: [[0, 5]] }] },
+      { type: 'done', hasMore: false, available: true, complete: true },
+    ]) socket.send(JSON.stringify({ type: 'item', streamId: message.streamId, value }))
+    socket.send(JSON.stringify({ type: 'end', streamId: message.streamId }))
+  }))
+  try {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const client = new NodeGatewayClient(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+    const search = await client.sessionSearch({ query: 'world' })
+    expect(openedSearch).toMatchObject({ endpoint: 'session/searchStream', payload: { args: { request: { query: 'world', archived: 'include' } } } })
+    expect(search).toEqual({
+      items: [
+        { sessionId: 's-1', field: 'response', snippet: 'hello world', highlights: [[6, 11]] },
+        { sessionId: 's-2', field: 'title', snippet: 'world tour', highlights: [[0, 5]] },
+      ],
+      hasMore: false,
+      available: true,
+      complete: true,
+    })
+    const page = await client.sessionPage({ address: { kind: 'session', sessionId: 's-1' as SessionId }, maxMessages: 20 })
+    expect(methods).toEqual(['session/events'])
+    expect(page).toEqual({ records: [], hasMore: false, cursor: 5 })
+  } finally {
+    for (const socket of sockets.clients) socket.terminate()
+    await new Promise<void>((resolve) => sockets.close(() => resolve()))
+    server.closeAllConnections()
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }
+})
